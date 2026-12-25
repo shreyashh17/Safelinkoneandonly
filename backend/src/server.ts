@@ -1,17 +1,17 @@
-import * as dotenv from 'dotenv';
-dotenv.config();
-
+import 'dotenv/config';
 import http from 'http';
 import { WebSocketServer } from 'ws';
 import app from './app';
 import { setupWebSocket } from './services/websocket';
 
-const PORT = Number(process.env.PORT) || 5000;
-
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    throw new Error('JWT_SECRET must be configured with at least 32 characters');
+}
+if (process.env.NODE_ENV === 'production' && !process.env.CORS_ORIGINS) {
+    throw new Error('CORS_ORIGINS must list your deployed frontend URLs');
+}
+const port = Number(process.env.PORT) || 5000;
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });
 setupWebSocket(wss);
-
-server.listen(PORT, '0.0.0.0', () => {
-    console.log(`🚀 SafeLink backend running on port ${PORT}`);
-});
+server.listen(port, '0.0.0.0', () => console.log(`SafeLink backend listening on ${port}`));
