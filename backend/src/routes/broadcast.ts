@@ -24,7 +24,7 @@ router.post('/', authenticate, requireAdmin, async (req: any, res) => {
         timestamp: new Date().toISOString(),
     };
 
-    localStore.set('broadcasts', id, alert);
+    await localStore.set('broadcasts', id, alert);
 
     // Push to ALL connected WebSocket clients (users + admins)
     broadcast('GOV_ALERT', alert);
