@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { authenticate, AuthRequest } from '../middleware/auth';
+import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth';
 import localStore from '../services/localStore';
 import { broadcast } from '../services/websocket';
 import { findNearestStations } from '../services/stationFinder';
@@ -24,29 +24,26 @@ router.post('/update', authenticate, async (req: AuthRequest, res: Response) => 
 });
 
 // ── Active Locations (Admin feed) ─────────────────────────────────────────────
-router.get('/active', authenticate, async (_req, res: Response) => {
+router.get('/active', authenticate, requireAdmin, async (_req, res: Response) => {
     res.json(localStore.getAll('locations'));
 });
 
 // ── Real-Time Nearest Stations (Police, Ambulance, Fire, Disaster, etc.) ──────
 async function handleNearestStations(req: Request, res: Response) {
     try {
-        let lat = parseFloat((req.query.latitude || req.body.latitude || '') as string);
-        let lng = parseFloat((req.query.longitude || req.body.longitude || '') as string);
-        const type = (req.query.type || req.body.type || 'police') as string;
+        let lat = parseFloat((req.query.latitude || req.body?.latitude || '') as string);
+        let lng = parseFloat((req.query.longitude || req.body?.longitude || '') as string);
+        const type = (req.query.type || req.body?.type || 'police') as string;
 
         // Fallback to recent known location if lat/lng is 0 or NaN
         if (isNaN(lat) || isNaN(lng) || (lat === 0 && lng === 0)) {
-            const allLocs = localStore.getAll<any>('locations', 'updatedAt');
-            if (allLocs.length > 0 && allLocs[0].latitude) {
-                lat = allLocs[0].latitude;
-                lng = allLocs[0].longitude;
-            } else {
-                lat = 21.1598; // Default to current project city
-                lng = 79.1043;
-            }
+            res.status(400).json({ error: 'Valid latitude and longitude are required' });
+            return;
         }
 
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+            res.status(400).json({ error: 'Coordinates out of range' }); return;
+        }
         const stations = await findNearestStations(lat, lng, type);
         res.json({
             success: true,
