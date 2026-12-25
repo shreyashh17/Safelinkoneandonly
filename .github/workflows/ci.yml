@@ -16,7 +16,7 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: backend/package-lock.json
-      - run: npm ci
+      - run: npm install --include=dev --no-audit --no-fund
       - run: npm run build
   dashboard:
     runs-on: ubuntu-latest
