@@ -11,10 +11,9 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.safelink.app",
+      "bundleIdentifier": "com.shreyashborikar.safelink",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "SafeLink needs your location to send emergency alerts.",
-        "NSLocationAlwaysUsageDescription": "SafeLink uses background location for geofencing safety zones.",
         "NSMicrophoneUsageDescription": "SafeLink needs microphone access to record voice complaints."
       }
     },
@@ -22,14 +21,16 @@
       "adaptiveIcon": {
         "backgroundColor": "#0A0E1A"
       },
-      "package": "com.safelink.app",
+      "package": "com.shreyashborikar.safelink",
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
         "RECORD_AUDIO",
-        "SEND_SMS",
         "VIBRATE"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.SEND_SMS"
       ]
     },
     "extra": {},
@@ -37,9 +38,10 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "SafeLink uses your location for geofencing and emergency alerts."
+          "locationWhenInUsePermission": "SafeLink uses GPS while you have the app open to show your location and create demo alerts."
         }
       ]
-    ]
+    ],
+    "description": "SafeLink portfolio demo — location-based simulated emergency alerts and check-ins. Not an official emergency service."
   }
 }
