@@ -1,8 +1,6 @@
 {
+  "framework": "create-react-app",
   "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
+    { "source": "/((?!static/|assets/|favicon.ico|logo1.png|logo2.png).*)", "destination": "/index.html" }
   ]
 }
