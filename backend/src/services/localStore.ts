@@ -82,7 +82,7 @@ export const localStore = {
   },
   async set<T extends object>(name: string, id: string, doc: T): Promise<void> {
     verifyCollection(name);
-    const value = { ...doc, _id: id };
+    const value = structuredClone({ ...doc, _id: id });
     if (remoteMode) {
       const key = name + ':' + id;
       const previous = writes.get(key) || Promise.resolve();
@@ -98,17 +98,18 @@ export const localStore = {
     }
   },
   get<T>(name: string, id: string): (T & { _id: string }) | null {
-    return (collection(name)[id] as T & { _id: string }) ?? null;
+    const stored = collection(name)[id];
+    return stored ? structuredClone(stored) as (T & { _id: string }) : null;
   },
   where<T>(name: string, field: keyof T, value: unknown): (T & { _id: string })[] {
     return Object.values(collection(name)).filter((doc: any) => {
       if (doc[field] === value) return true;
       return typeof doc[field] === 'string' && typeof value === 'string' &&
         doc[field].trim().toLowerCase() === value.trim().toLowerCase();
-    }) as (T & { _id: string })[];
+    }).map(doc => structuredClone(doc)) as (T & { _id: string })[];
   },
   getAll<T>(name: string, sortField?: keyof T): (T & { _id: string })[] {
-    const records = Object.values(collection(name)) as (T & { _id: string })[];
+    const records = Object.values(collection(name)).map(doc => structuredClone(doc)) as (T & { _id: string })[];
     if (sortField) records.sort((a: any,b: any) => String(b[sortField] ?? '').localeCompare(String(a[sortField] ?? '')));
     return records;
   },
