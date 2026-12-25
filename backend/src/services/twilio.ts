@@ -1,21 +1,13 @@
 import twilio from 'twilio';
 
-const client = twilio(
-    process.env.TWILIO_ACCOUNT_SID,
-    process.env.TWILIO_AUTH_TOKEN
-);
-
 export async function sendSMSAlert(to: string, body: string): Promise<void> {
-    try {
-        await client.messages.create({
-            from: process.env.TWILIO_FROM_NUMBER!,
-            to,
-            body,
-        });
-        console.log(`📱 SMS sent to ${to}`);
-    } catch (err) {
-        console.error('Twilio SMS error:', err);
+    const { TWILIO_ACCOUNT_SID: sid, TWILIO_AUTH_TOKEN: token, TWILIO_FROM_NUMBER: from } = process.env;
+    if (!sid || !token || !from) {
+        throw new Error('SMS unavailable: Twilio credentials are not configured');
     }
+    const client = twilio(sid, token);
+    await client.messages.create({ from, to, body });
+    console.log('SafeLink SMS provider accepted the message');
 }
 
 export async function sendEmergencySMS(
@@ -24,8 +16,9 @@ export async function sendEmergencySMS(
     longitude: number,
     message: string
 ): Promise<void> {
+    const emergencyNumber = process.env.ADMIN_EMERGENCY_NUMBER;
+    if (!emergencyNumber) throw new Error('ADMIN_EMERGENCY_NUMBER not configured');
     const mapsLink = `https://maps.google.com/?q=${latitude},${longitude}`;
-    const body = `🚨 SafeLink EMERGENCY ALERT 🚨\nUser: ${userName}\nMsg: ${message}\nLocation: ${mapsLink}`;
-    const emergencyNumber = process.env.ADMIN_EMERGENCY_NUMBER!;
+    const body = `SafeLink EMERGENCY ALERT\nUser: ${userName}\nMsg: ${message}\nLocation: ${mapsLink}`;
     await sendSMSAlert(emergencyNumber, body);
 }
