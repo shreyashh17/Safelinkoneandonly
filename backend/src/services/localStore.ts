@@ -1,81 +1,57 @@
 /**
- * localStore.ts
- *
- * A simple JSON-file-backed data store that acts as a fallback
- * when Firebase credentials are not yet configured.
- *
- * Data is persisted to .data/ folder next to the backend source.
+ * Development/demo JSON store. For a single Render instance, attach a persistent
+ * disk and set DATA_DIR=/var/data/safelink. This is NOT a multi-instance database.
+ * Do not use for real emergency dispatch or sensitive production records.
  */
-
 import fs from 'fs';
 import path from 'path';
+import { randomUUID } from 'crypto';
 
-const DATA_DIR = path.resolve(__dirname, '../../.data');
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(process.cwd(), '.data'));
+fs.mkdirSync(DATA_DIR, { recursive: true });
 
+function collectionFile(name: string): string {
+    if (!/^[a-zA-Z0-9_-]+$/.test(name)) throw new Error('Invalid collection name');
+    return path.join(DATA_DIR, `${name}.json`);
+}
 function readCollection<T>(name: string): Record<string, T> {
-    const file = path.join(DATA_DIR, `${name}.json`);
+    const file = collectionFile(name);
     if (!fs.existsSync(file)) return {};
-    try {
-        return JSON.parse(fs.readFileSync(file, 'utf-8'));
-    } catch {
-        return {};
-    }
+    return JSON.parse(fs.readFileSync(file, 'utf-8'));
 }
-
 function writeCollection<T>(name: string, data: Record<string, T>): void {
-    const file = path.join(DATA_DIR, `${name}.json`);
-    fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf-8');
+    const file = collectionFile(name);
+    const temporary = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(temporary, JSON.stringify(data, null, 2), 'utf-8');
+    fs.renameSync(temporary, file);
 }
-
-// Generic CRUD helpers
 export const localStore = {
-    /** Insert or update a document */
     set<T extends object>(collection: string, id: string, doc: T): void {
         const col = readCollection<T>(collection);
         col[id] = { ...doc, _id: id };
         writeCollection(collection, col);
     },
-
-    /** Get a document by id */
     get<T>(collection: string, id: string): (T & { _id: string }) | null {
-        const col = readCollection<T>(collection);
-        return (col[id] as any) ?? null;
+        return (readCollection<T>(collection)[id] as (T & { _id: string })) ?? null;
     },
-
-    /** Query documents by a single field value */
-    where<T>(collection: string, field: keyof T, value: any): (T & { _id: string })[] {
-        const col = readCollection<T>(collection);
-        return Object.values(col).filter((doc: any) => {
+    where<T>(collection: string, field: keyof T, value: unknown): (T & { _id: string })[] {
+        return Object.values(readCollection<T>(collection)).filter((doc: any) => {
             if (doc[field] === value) return true;
-            if (typeof doc[field] === 'string' && typeof value === 'string') {
-                return doc[field].trim().toLowerCase() === value.trim().toLowerCase();
-            }
-            return false;
-        }) as any[];
+            return typeof doc[field] === 'string' && typeof value === 'string' &&
+                doc[field].trim().toLowerCase() === value.trim().toLowerCase();
+        }) as (T & { _id: string })[];
     },
-
-    /** Get all documents in a collection, sorted by a field descending */
     getAll<T>(collection: string, sortField?: keyof T): (T & { _id: string })[] {
-        const col = readCollection<T>(collection);
-        const docs = Object.values(col) as any[];
+        const docs = Object.values(readCollection<T>(collection)) as any[];
         if (sortField) {
-            docs.sort((a, b) => (b[sortField] ?? '') > (a[sortField] ?? '') ? 1 : -1);
+            docs.sort((a, b) => String(b[sortField] ?? '').localeCompare(String(a[sortField] ?? '')));
         }
         return docs;
     },
-
-    /** Update fields of a document */
     update<T>(collection: string, id: string, patch: Partial<T>): void {
         const col = readCollection<T>(collection);
-        if (col[id]) col[id] = { ...col[id], ...patch };
-        writeCollection(collection, col);
+        if (col[id]) { col[id] = { ...col[id], ...patch }; writeCollection(collection, col); }
     },
-
-    /** Generate a random ID */
-    newId(): string {
-        return Math.random().toString(36).slice(2) + Date.now().toString(36);
-    },
+    newId(): string { return randomUUID(); },
 };
-
 export default localStore;
