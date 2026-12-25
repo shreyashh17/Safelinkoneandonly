@@ -1,4 +1,6 @@
-# 🛡️ SafeLink — Real-Time Emergency Help & Disaster Response System
+# 🛡️ SafeLink — Emergency Assistance Prototype
+
+> **Deployment:** See [DEPLOYMENT.md](DEPLOYMENT.md) for Render + Vercel setup, required secrets, and limitations. SafeLink is not a certified emergency dispatch service. Do not rely on it as the sole means of obtaining emergency help.
 
 > **Instant. Reliable. Intelligent.** Emergency communication for everyone, everywhere.
 
@@ -18,7 +20,7 @@ SafeLink/
 ### 1. Backend
 ```bash
 cd backend
-cp .env.example .env          # Fill in Firebase, Twilio, OpenAI keys
+cp .env.example .env          # Configure JWT_SECRET and ADMIN_SETUP_KEY; optional API keys
 npm install
 npm run dev                    # Starts on http://localhost:5000
 ```
