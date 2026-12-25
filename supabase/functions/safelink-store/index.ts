@@ -1,12 +1,17 @@
 // Private SafeLink persistence bridge. The only caller is the Render backend.
 // Public-key signatures and single-use nonces protect this unauthenticated endpoint.
-const PUBLIC_KEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAExuSWfmNtQAFoNtKL50EPPhJKSieS6ukCM/uHcV+EDDI513ULc0F0BrMLYQS1dWef6zen5FGXPC38pAIQ7PzO1w==";
+// Trust only this fixed, TLS-protected Render backend as the signing-key issuer.
+// Its private key is generated automatically in memory on each backend startup.
+const PUBLIC_KEY_URL = "https://safelinkoneandonly-sree.onrender.com/.well-known/safelink-store-key";
 const collections = new Set(["users","alerts","police_notifications","emergency_calls","locations","complaints","eventContacts","geofenceZones","geofenceEvents","trusted_contacts","checkins","broadcasts"]);
 const bytes = (b64: string) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-let publicKey: CryptoKey | undefined;
 async function key(): Promise<CryptoKey> {
-  if (!publicKey) publicKey = await crypto.subtle.importKey("spki", bytes(PUBLIC_KEY), {name:"ECDSA", namedCurve:"P-256"}, false, ["verify"]);
-  return publicKey;
+  const result = await fetch(PUBLIC_KEY_URL, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(9000) });
+  if (!result.ok) throw new Error("Backend public key not available");
+  const response = await result.json();
+  const publicKey = response.publicKey;
+  if (response.algorithm !== "ES256" || typeof publicKey !== "string" || publicKey.length > 300) throw new Error("Invalid signer key");
+  return crypto.subtle.importKey("spki", bytes(publicKey), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
 }
 const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), {status, headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
