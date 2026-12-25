@@ -1,11 +1,14 @@
 import OpenAI from 'openai';
 import fs from 'fs';
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-
 export async function transcribeAudio(audioFilePath: string): Promise<string> {
+    const key = process.env.OPENAI_API_KEY;
+    if (!key || key.startsWith('your_')) {
+        throw new Error('Audio transcription is unavailable: OPENAI_API_KEY is not configured');
+    }
     try {
-        const transcription = await openai.audio.transcriptions.create({
+        const client = new OpenAI({ apiKey: key });
+        const transcription = await client.audio.transcriptions.create({
             file: fs.createReadStream(audioFilePath),
             model: 'whisper-1',
             language: 'en',
@@ -17,7 +20,6 @@ export async function transcribeAudio(audioFilePath: string): Promise<string> {
     }
 }
 
-// AI-based distress keyword detection
 const DISTRESS_KEYWORDS = [
     'help', 'emergency', 'fire', 'attack', 'danger', 'hurt', 'bleeding',
     'accident', 'earthquake', 'flood', 'robbery', 'kidnap', 'save me',
@@ -29,7 +31,7 @@ export function detectDistress(text: string): {
     confidence: number;
     matchedKeywords: string[];
 } {
-    const lower = text.toLowerCase();
+    const lower = String(text || '').toLowerCase();
     const matched = DISTRESS_KEYWORDS.filter((kw) => lower.includes(kw));
     const confidence = Math.min(matched.length / 3, 1.0);
     return {
