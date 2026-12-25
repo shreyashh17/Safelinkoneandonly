@@ -33,7 +33,7 @@ router.get('/me', authenticate, async (req: AuthRequest, res) => {
 router.get('/contacts', authenticate, async (req: AuthRequest, res) => {
     const uid = req.user!.uid;
     const contacts = localStore.where<any>('trusted_contacts', 'uid', uid);
-    res.json(contacts);
+    res.json(contacts.filter(c => !c.deleted));
 });
 
 router.post('/contacts', authenticate, async (req: AuthRequest, res) => {
@@ -42,7 +42,7 @@ router.post('/contacts', authenticate, async (req: AuthRequest, res) => {
     if (!name || !phone) { res.status(400).json({ error: 'Name and phone are required' }); return; }
 
     // Limit to 3 contacts
-    const existing = localStore.where<any>('trusted_contacts', 'uid', uid);
+    const existing = localStore.where<any>('trusted_contacts', 'uid', uid).filter(c => !c.deleted);
     if (existing.length >= 3) {
         res.status(400).json({ error: 'Maximum 3 trusted contacts allowed' });
         return;
