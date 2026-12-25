@@ -408,6 +408,7 @@ export default function UserPortal({ userInfo, onLogout }: { userInfo: any; onLo
     useEffect(() => {
         const wsUrl = (process.env.REACT_APP_API_URL || 'http://localhost:5000').replace('http', 'ws');
         const ws = new WebSocket(wsUrl);
+        ws.onopen = () => ws.send(JSON.stringify({ type: 'auth', token: localStorage.getItem('token') }));
         ws.onmessage = (evt) => {
             try {
                 const { type, payload } = JSON.parse(evt.data);
