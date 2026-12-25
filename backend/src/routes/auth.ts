@@ -13,8 +13,8 @@ function findUserByEmail(email: string): any | null {
     return allUsers.find(u => u.email?.trim().toLowerCase() === clean) ?? null;
 }
 
-function saveUser(uid: string, data: object): void {
-    localStore.set('users', uid, data);
+async function saveUser(uid: string, data: object): Promise<void> {
+    await localStore.set('users', uid, data);
 }
 
 // ── Register (Citizen or Admin) ──────────────────────────────────────────────

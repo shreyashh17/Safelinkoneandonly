@@ -12,7 +12,7 @@ router.post('/zones', authenticate, requireAdmin, async (req: AuthRequest, res) 
         createdBy: req.user!.uid, createdAt: new Date().toISOString(), active: true,
     };
     const id = localStore.newId();
-    localStore.set('geofenceZones', id, { ...zone, id });
+    await localStore.set('geofenceZones', id, { ...zone, id });
     res.status(201).json({ id, ...zone });
 });
 
@@ -26,7 +26,7 @@ router.post('/event', authenticate, async (req: AuthRequest, res) => {
     const { zoneId, zoneName, eventType, latitude, longitude } = req.body;
     const uid = req.user!.uid;
     const event = { uid, zoneId, zoneName, eventType, latitude, longitude, timestamp: new Date().toISOString() };
-    localStore.set('geofenceEvents', localStore.newId(), event);
+    await localStore.set('geofenceEvents', localStore.newId(), event);
     res.status(201).json({ success: true, event });
 });
 

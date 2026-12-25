@@ -20,7 +20,7 @@ router.post('/contact', authenticate, async (req: AuthRequest, res) => {
         status: 'pending', timestamp: new Date().toISOString(),
     };
 
-    localStore.set('eventContacts', id, contact);
+    await localStore.set('eventContacts', id, contact);
     broadcast('EVENT_CONTACT', { id, ...contact });
     res.status(201).json({ id, ...contact });
 });

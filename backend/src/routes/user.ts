@@ -50,7 +50,7 @@ router.post('/contacts', authenticate, async (req: AuthRequest, res) => {
 
     const id = localStore.newId();
     const contact = { id, uid, name, phone, relationship: relationship || 'Other', createdAt: new Date().toISOString() };
-    localStore.set('trusted_contacts', id, contact);
+    await localStore.set('trusted_contacts', id, contact);
     res.status(201).json(contact);
 });
 
@@ -59,7 +59,7 @@ router.delete('/contacts/:id', authenticate, async (req: AuthRequest, res) => {
     const id = String(req.params['id']);
     const contact = localStore.get<any>('trusted_contacts', id);
     if (!contact || contact.uid !== uid) { res.status(404).json({ error: 'Contact not found' }); return; }
-    localStore.update('trusted_contacts', id, { deleted: true } as any);
+    await localStore.update('trusted_contacts', id, { deleted: true } as any);
     res.json({ success: true });
 });
 
@@ -68,7 +68,7 @@ router.post('/checkin', authenticate, async (req: AuthRequest, res) => {
     const uid = req.user!.uid;
     const { latitude, longitude } = req.body;
     const id = localStore.newId();
-    localStore.set('checkins', id, { id, uid, latitude, longitude, timestamp: new Date().toISOString() });
+    await localStore.set('checkins', id, { id, uid, latitude, longitude, timestamp: new Date().toISOString() });
     res.status(201).json({ success: true, checkinId: id });
 });
 
