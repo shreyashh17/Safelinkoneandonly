@@ -46,7 +46,7 @@ router.post('/trigger', authenticate, async (req: AuthRequest, res) => {
         status: 'active', timestamp: new Date().toISOString(),
     };
 
-    localStore.set('alerts', alertId, alert);
+    await localStore.set('alerts', alertId, alert);
     broadcast('SOS_ALERT', alert);
 
     // SMS to admin emergency number
@@ -68,7 +68,7 @@ router.post('/trigger', authenticate, async (req: AuthRequest, res) => {
             await sendSMSAlert(nearestPhone, body);
             policeSmsResult = 'sent';
             // Log that we contacted a station
-            localStore.set('police_notifications', localStore.newId(), {
+            await localStore.set('police_notifications', localStore.newId(), {
                 alertId, policePhone: nearestPhone, latitude, longitude,
                 timestamp: new Date().toISOString(),
             });
@@ -84,7 +84,7 @@ router.post('/trigger', authenticate, async (req: AuthRequest, res) => {
 router.patch('/:alertId/resolve', authenticate, requireAdmin, async (req: AuthRequest, res) => {
     const id = String(req.params['alertId']);
     if (!localStore.get('alerts', id)) { res.status(404).json({ error: 'Alert not found' }); return; }
-    localStore.update('alerts', id, { status: 'resolved' });
+    await localStore.update('alerts', id, { status: 'resolved' });
     broadcast('ALERT_RESOLVED', { alertId: id });
     res.json({ success: true });
 });
@@ -99,7 +99,7 @@ router.post('/emergency-call', authenticate, async (req: AuthRequest, res) => {
         latitude, longitude, distance,
         timestamp: new Date().toISOString(),
     };
-    localStore.set('emergency_calls', callId, callLog);
+    await localStore.set('emergency_calls', callId, callLog);
     broadcast('EMERGENCY_CALL', callLog);
     res.status(201).json({ success: true, callId });
 });
