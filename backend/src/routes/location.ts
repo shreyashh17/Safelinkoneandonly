@@ -18,7 +18,7 @@ router.post('/update', authenticate, async (req: AuthRequest, res: Response) => 
         updatedAt: new Date().toISOString(),
     };
 
-    localStore.set('locations', uid, locationData);
+    await localStore.set('locations', uid, locationData);
     broadcast('LOCATION_UPDATE', locationData);
     res.json({ success: true, location: locationData });
 });
