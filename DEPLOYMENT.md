@@ -3,13 +3,13 @@
 > This repository is a **prototype**, not a certified emergency dispatch system. Do not use it as the only means of contacting emergency services. External map data may be missing or incorrect. SMS is sent only when Twilio is configured, and network failure can prevent delivery.
 
 ## Architecture
-- `backend/`: Node 22, Express REST + WebSocket server on Render.
+- `backend/`: Node 22, Express REST + WebSocket server on Render Free; single-instance in-memory cache with signed Supabase persistence.
 - `dashboard/`: Create React App website on Vercel.
 - `mobile/`: Expo app, deployed separately through Expo/EAS (not hosted as a native app by Render/Vercel).
 
 ## 1. Deploy the backend with Render
 1. Fork/merge this branch, then choose **New > Blueprint** on Render and select this repo. Render reads the root `render.yaml`.
-2. The blueprint uses a **Starter** instance with a 1 GB **paid persistent disk** because the current prototype stores JSON files locally. A free service has ephemeral storage and would lose registered users, incidents and other data on a redeploy/restart. Do not choose free for persistent use.
+2. For **free demo deployment**, reuse the existing Render Free backend and use the Supabase persistence bridge (no disk needed). Set `DATA_BACKEND=supabase`, `SUPABASE_STORE_URL`, and `SAFELINK_SIGNING_PRIVATE_KEY` as Render server environment variables. The bridge signs requests and keeps data inaccessible to browser clients. Never put the signing key in GitHub or Vercel. For local development, keep `DATA_BACKEND=local`. The backend refuses to start if remote storage is unavailable.
 3. Set `CORS_ORIGINS` to the exact deployed Vercel site origin, e.g. `https://your-project.vercel.app`. Add custom-domain origins separated by commas. Redeploy after changing environment variables.
 4. Render generates `JWT_SECRET` and `ADMIN_SETUP_KEY`. Keep both private; inspect/copy the admin key from Render environment settings if creating the first admin.
 5. Optional: configure Twilio and OpenAI variables in Render's environment settings. Omitting them disables their features rather than crashing startup.
@@ -46,8 +46,9 @@ npm start
 Generate real local-only JWT/admin secrets before testing. On Windows PowerShell use `Copy-Item .env.example .env`.
 
 ## Remaining limitations
-- JSON files are still not suitable for a production emergency system or horizontal scaling.
-- Persistent disk is a paid Render feature; Render Starter + disk cost money.
+- Supabase is the durable source of record when `DATA_BACKEND=supabase`; the backend caches records in memory, which is only suitable for a single instance. Historic local-only JSON data is **not** automatically imported into Supabase.
+- Free hosting can sleep, throttle, expire or hit quotas. This is a demo, not reliable emergency infrastructure.
+- The signed Supabase bridge must remain server-only. Preserve its signing key and do not expose it in browser assets.
 - Unauthenticated service information from OpenStreetMap is best-effort; do not assume nearby stations or phones are verified.
 - Senders/receivers need explicit Twilio authorization, correctly formatted numbers, and operational monitoring.
 - WebSocket connection state is per instance; no replay or queue. Add a broker or durable event stream before scaling.
