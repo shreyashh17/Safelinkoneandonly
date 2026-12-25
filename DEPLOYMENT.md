@@ -20,7 +20,7 @@
 ## 2. Deploy the dashboard with Vercel
 1. Import the same GitHub repo into Vercel as a new project.
 2. Select **Root Directory** = `dashboard`. Framework preset **Create React App**.
-3. Install command: `npm ci`. Build command: `npm run build`. Output directory: `build`.
+3. Install command: `npm install --include=dev`. Build command: `npm run build`. Output directory: `build`.
 4. Add environment variable `REACT_APP_API_URL=https://your-render-service.onrender.com` (no trailing slash). It must be defined for Production and any Preview environments you intend to use. Redeploy whenever it changes.
 5. Return to Render and add the actual Vercel origin to `CORS_ORIGINS`, then redeploy Render.
 6. Open the site. Create a citizen account or use the Admin flow with your private `ADMIN_SETUP_KEY`. **Do not put the admin key in a Vercel public environment variable.** Enter it only into the admin registration form.
@@ -40,7 +40,7 @@ In another terminal:
 ```bash
 cd dashboard
 cp .env.example .env
-npm ci
+npm install
 npm start
 ```
 Generate real local-only JWT/admin secrets before testing. On Windows PowerShell use `Copy-Item .env.example .env`.
