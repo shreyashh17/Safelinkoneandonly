@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 import localStore from '../services/localStore';
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'safelink_dev_secret';
+const JWT_SECRET = process.env.JWT_SECRET || '';
 
 function findUserByEmail(email: string): any | null {
     const clean = (email || '').trim().toLowerCase();
@@ -19,7 +19,7 @@ function saveUser(uid: string, data: object): void {
 
 // ── Register (Citizen or Admin) ──────────────────────────────────────────────
 router.post('/register', async (req: Request, res: Response): Promise<void> => {
-    const { name, email, password, phone, emergencyContact, role } = req.body;
+    const { name, email, password, phone, emergencyContact, role, adminSetupKey } = req.body;
 
     if (!name || !name.trim()) {
         res.status(400).json({ error: 'Full name is required' });
@@ -36,8 +36,13 @@ router.post('/register', async (req: Request, res: Response): Promise<void> => {
 
     const cleanEmail = email.trim().toLowerCase();
     const cleanName = name.trim();
-    // Determine role: if explicitly requested as 'admin', or ends with @admin.safelink
-    const targetRole = (role === 'admin' || cleanEmail.endsWith('@admin.safelink')) ? 'admin' : 'user';
+    // Admins must be explicitly authorized; never trust email domains or a role field.
+    const wantsAdmin = role === 'admin';
+    if (wantsAdmin && (!process.env.ADMIN_SETUP_KEY || adminSetupKey !== process.env.ADMIN_SETUP_KEY)) {
+        res.status(403).json({ error: 'An administrator setup key is required' });
+        return;
+    }
+    const targetRole = wantsAdmin ? 'admin' : 'user';
 
     const existing = await findUserByEmail(cleanEmail);
     if (existing) {
@@ -143,7 +148,12 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
 
 // ── Upgrade Account to Admin ──────────────────────────────────────────────────
 router.post('/upgrade', async (req: Request, res: Response): Promise<void> => {
-    const { email, password } = req.body;
+    const { email, password, adminSetupKey } = req.body;
+    if (!process.env.ADMIN_SETUP_KEY || adminSetupKey !== process.env.ADMIN_SETUP_KEY) {
+        res.status(403).json({ error: 'Administrator setup key required' });
+        return;
+    }
+    if (!password) { res.status(400).json({ error: 'Password is required' }); return; }
     if (!email) {
         res.status(400).json({ error: 'Email is required' });
         return;
@@ -156,8 +166,8 @@ router.post('/upgrade', async (req: Request, res: Response): Promise<void> => {
         return;
     }
 
-    // Verify password if provided
-    if (password) {
+    // Always verify the account password
+    {
         const valid = await bcrypt.compare(password, user.passwordHash);
         if (!valid) {
             res.status(401).json({ error: 'Incorrect password' });
