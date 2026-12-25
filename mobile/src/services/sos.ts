@@ -12,45 +12,41 @@ const EMERGENCY_NUMBERS: Record<SOSType, string> = {
     FIRE: '101',
 };
 
-export async function triggerSOS(type: SOSType = 'SOS', message = 'Emergency! Please help!'): Promise<string> {
-    // Strong haptic feedback
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+/**
+ * Sends a DEMO alert into SafeLink's own admin portal only.
+ * Does not dispatch emergency responders or send a real SMS.
+ * Never silently turn a failed demo request into a real emergency SMS.
+ */
+export async function triggerSOS(type: SOSType = 'SOS', message = 'SafeLink demo alert'): Promise<string> {
+    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
 
-    let latitude = 0, longitude = 0;
+    let location: { latitude: number; longitude: number } | null = null;
     try {
-        const loc = await getCurrentLocation();
-        latitude = loc.latitude;
-        longitude = loc.longitude;
-    } catch { }
+        location = await getCurrentLocation();
+    } catch {
+        throw new Error('Location permission or GPS unavailable. Cannot send a location-based demo alert.');
+    }
 
     try {
-        const res = await api.post('/api/sos/trigger', { latitude, longitude, message, type });
+        const res = await api.post('/api/sos/trigger', { ...location, message, type });
+        if (!res.data?.alertId) throw new Error('Server returned no alert ID');
         return res.data.alertId;
-    } catch (err: any) {
-        // If network fails, still try native SMS fallback
-        const emergencyNumber = EMERGENCY_NUMBERS[type];
-        const smsBody = `EMERGENCY: ${message} Location: https://maps.google.com/?q=${latitude},${longitude}`;
-        await Linking.openURL(`sms:${emergencyNumber}?body=${encodeURIComponent(smsBody)}`);
-        throw new Error('SOS sent via SMS fallback');
+    } catch {
+        throw new Error('SafeLink demo alert could not reach the server. No emergency service was contacted.');
     }
 }
 
 export function callEmergencyService(type: SOSType): void {
+    // Actual calling is a separate user action, confirmed by the operating system.
     const number = EMERGENCY_NUMBERS[type];
     Linking.openURL(`tel:${number}`);
 }
 
 export async function findNearestEmergencyStation(type: string): Promise<any | null> {
     try {
-        let latitude = 0, longitude = 0;
-        try {
-            const loc = await getCurrentLocation();
-            latitude = loc.latitude;
-            longitude = loc.longitude;
-        } catch { }
-
+        const location = await getCurrentLocation();
         const res = await api.get('/api/location/nearest', {
-            params: { latitude, longitude, type: type.toLowerCase() },
+            params: { ...location, type: type.toLowerCase() },
         });
         return res.data?.closest || null;
     } catch {
@@ -60,7 +56,7 @@ export async function findNearestEmergencyStation(type: string): Promise<any | n
 
 export async function getSavedAlerts(): Promise<any[]> {
     try {
-        const res = await api.get('/api/admin/alerts');
+        const res = await api.get('/api/user/alerts');
         return res.data;
     } catch {
         return [];

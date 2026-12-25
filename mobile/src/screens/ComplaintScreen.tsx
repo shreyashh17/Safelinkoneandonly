@@ -76,7 +76,7 @@ export default function ComplaintScreen({ navigation }: any) {
             <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
                 <Text style={{ fontSize: 64 }}>✅</Text>
                 <Text style={styles.successTitle}>Complaint Submitted</Text>
-                <Text style={styles.successSub}>Authorities have been notified. Keep safe.</Text>
+                <Text style={styles.successSub}>Saved to the SafeLink demo dashboard. No emergency services were contacted.</Text>
                 <TouchableOpacity style={styles.button} onPress={() => { setSubmitted(false); setText(''); setTranscript(''); }}>
                     <Text style={styles.buttonText}>Submit Another</Text>
                 </TouchableOpacity>

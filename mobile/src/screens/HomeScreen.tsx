@@ -44,17 +44,17 @@ export default function HomeScreen({ navigation }: any) {
 
         Alert.alert(
             '🚨 SEND SOS?',
-            'This will alert emergency services and send your location.',
+            'Demo only: saves an alert and GPS location to the SafeLink admin dashboard. No police, ambulance or emergency service is contacted.',
             [
                 { text: 'Cancel', style: 'cancel', onPress: () => setSosActive(false) },
                 {
-                    text: 'SEND SOS', style: 'destructive',
+                    text: 'Send Demo SOS', style: 'destructive',
                     onPress: async () => {
                         try {
                             await triggerSOS('SOS', `EMERGENCY! User ${user?.name} needs help!`);
-                            Alert.alert('✅ SOS Sent', 'Emergency services have been alerted. Stay calm.');
+                            Alert.alert('Demo alert saved', 'The SafeLink demo dashboard received the alert. Real emergency services were NOT notified.');
                         } catch (e: any) {
-                            Alert.alert('📱 SMS Fallback', e.message || 'SOS sent via SMS');
+                            Alert.alert('Demo alert failed', e.message || 'No alert was sent.');
                         } finally {
                             setSosActive(false);
                         }
@@ -109,10 +109,10 @@ export default function HomeScreen({ navigation }: any) {
                     <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
                         <TouchableOpacity style={styles.sosButton} onPress={handleSOS} activeOpacity={0.85}>
                             <Text style={styles.sosText}>SOS</Text>
-                            <Text style={styles.sosSubText}>Hold to Alert</Text>
+                            <Text style={styles.sosSubText}>Demo Alert</Text>
                         </TouchableOpacity>
                     </Animated.View>
-                    <Text style={styles.sosHint}>Press the button to send an emergency alert</Text>
+                    <Text style={styles.sosHint}>Test mode only — alerts stay inside SafeLink</Text>
                 </View>
 
                 {/* Emergency Services */}
@@ -157,7 +157,7 @@ export default function HomeScreen({ navigation }: any) {
                 {/* Status Banner */}
                 <View style={styles.statusBanner}>
                     <Text style={styles.statusDot}>🟢</Text>
-                    <Text style={styles.statusText}>SafeLink is active and monitoring your safety</Text>
+                    <Text style={styles.statusText}>Demo mode: location is shared while this screen is open</Text>
                 </View>
             </ScrollView>
         </View>

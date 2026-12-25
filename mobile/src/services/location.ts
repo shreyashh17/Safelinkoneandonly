@@ -10,7 +10,12 @@ export async function requestLocationPermission(): Promise<boolean> {
 }
 
 export async function getCurrentLocation(): Promise<{ latitude: number; longitude: number }> {
-    const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+    const permission = await Location.getForegroundPermissionsAsync();
+    if (permission.status !== 'granted') {
+        const granted = await requestLocationPermission();
+        if (!granted) throw new Error('Location permission denied');
+    }
+    const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
     lastKnownLocation = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
     return lastKnownLocation;
 }

@@ -32,7 +32,7 @@ export default function SplashScreen({ navigation }: any) {
             </Animated.View>
             <Animated.Text style={[styles.appName, { opacity: textOpacity }]}>SafeLink</Animated.Text>
             <Animated.Text style={[styles.tagline, { opacity: taglineOpacity }]}>
-                Instant · Reliable · Intelligent{'\n'}Emergency Response
+                Location · Alerts · Safety{'\n'}Portfolio Demonstration
             </Animated.Text>
             <View style={styles.footer}>
                 <View style={styles.dot} /><View style={[styles.dot, styles.dotActive]} /><View style={styles.dot} />

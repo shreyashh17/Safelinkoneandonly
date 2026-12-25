@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
-import { createStackNavigator } from '@react-navigation/stack';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ActivityIndicator, View } from 'react-native';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import SplashScreen from './src/screens/SplashScreen';
@@ -10,21 +10,17 @@ import ComplaintScreen from './src/screens/ComplaintScreen';
 import EventScreen from './src/screens/EventScreen';
 import MapScreen from './src/screens/MapScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
-import { registerForPushNotifications } from './src/services/notification';
 import { loadZones, startGeofenceMonitoring, stopGeofenceMonitoring } from './src/services/geofence';
 import { Alert } from 'react-native';
 
-const Stack = createStackNavigator();
+const Stack = createNativeStackNavigator();
 
 function AppNavigator() {
     const { user, loading } = useAuth();
 
-    // Start geofence monitoring and push notifications after login
+    // Only run foreground geofence checks after login. No real push dispatch is configured.
     useEffect(() => {
         if (!user) return;
-
-        // Register for push notifications
-        registerForPushNotifications().catch(() => { });
 
         // Start geofence monitoring
         loadZones().then((zones) => {
@@ -58,7 +54,7 @@ function AppNavigator() {
     return (
         <NavigationContainer>
             <Stack.Navigator
-                screenOptions={{ headerShown: false, cardStyle: { backgroundColor: '#0A0E1A' } }}
+                screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#0A0E1A' } }}
             >
                 {!user ? (
                     <>
