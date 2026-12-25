@@ -284,7 +284,8 @@ export async function findNearestStations(lat: number, lng: number, rawType: str
 
     // Step 3: Guaranteed realistic fallback if external APIs are unreachable
     if (results.length === 0) {
-        results = generateLocalFallbackStations(lat, lng, cfg);
+        // Never fabricate emergency service locations: return no results.
+        results = [];
     }
 
     // Sort by distance ascending

@@ -1,6 +1,7 @@
-import { Request, Response, NextFunction } from 'express';
+import { ErrorRequestHandler } from 'express';
 
-export function errorHandler(err: Error, _req: Request, res: Response, _next: NextFunction): void {
-    console.error('💥 Error:', err.message);
-    res.status(500).json({ error: err.message || 'Internal server error' });
-}
+export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+    console.error('SafeLink request failed:', err.message);
+    const isCors = err?.message === 'Origin not allowed';
+    res.status(isCors ? 403 : 500).json({ error: isCors ? 'Origin not allowed' : 'Internal server error' });
+};

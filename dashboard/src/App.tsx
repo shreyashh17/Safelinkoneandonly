@@ -696,7 +696,7 @@ export default function App() {
         const wsUrl = (process.env.REACT_APP_API_URL || 'http://localhost:5000')
             .replace(/^https/, 'wss').replace(/^http/, 'ws');
         const ws = new WebSocket(wsUrl);
-        ws.onopen = () => { if (alive) setWsConnected(true); };
+        ws.onopen = () => { ws.send(JSON.stringify({ type: 'auth', token })); if (alive) setWsConnected(true); };
         ws.onclose = () => { if (alive) setWsConnected(false); };
         ws.onerror = () => { /* suppress console noise in dev */ };
         ws.onmessage = (evt) => {

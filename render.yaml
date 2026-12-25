@@ -1,14 +1,26 @@
 services:
   - type: web
     name: safelink-backend
-    env: node
-    plan: free
+    runtime: node
+    plan: starter
     rootDir: backend
-    buildCommand: npm install --include=dev && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /health
+    disk:
+      name: safelink-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: DATA_DIR
+        value: /var/data/safelink
       - key: JWT_SECRET
         generateValue: true
+      - key: ADMIN_SETUP_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false

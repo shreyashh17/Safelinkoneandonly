@@ -17,12 +17,13 @@ export default function LoginFlow({ onLogin }: Props) {
     const [success, setSuccess] = useState('');
     const [loading, setLoading] = useState(false);
     const [showPw, setShowPw] = useState(false);
+    const [adminSetupKey, setAdminSetupKey] = useState('');
 
     // If an existing citizen user attempts to login on the admin portal
     const [citizenConflictUser, setCitizenConflictUser] = useState<any | null>(null);
 
     const reset = (next: Step) => {
-        setName(''); setEmail(''); setPassword(''); setConfirmPassword('');
+        setName(''); setEmail(''); setPassword(''); setConfirmPassword(''); setAdminSetupKey('');
         setError(''); setSuccess(''); setLoading(false); setShowPw(false);
         setCitizenConflictUser(null);
         setStep(next);
@@ -79,7 +80,7 @@ export default function LoginFlow({ onLogin }: Props) {
         try {
             const endpoint = isRegister ? '/api/auth/register' : '/api/auth/login';
             const body: any = isRegister
-                ? { name: cleanName, email: cleanEmail, password, role: isAdmin ? 'admin' : 'user' }
+                ? { name: cleanName, email: cleanEmail, password, role: isAdmin ? 'admin' : 'user', ...(isAdmin ? { adminSetupKey } : {}) }
                 : { email: cleanEmail, password };
 
             const res = await api.post(endpoint, body);
@@ -119,6 +120,7 @@ export default function LoginFlow({ onLogin }: Props) {
             const res = await api.post('/api/auth/upgrade', {
                 email: citizenConflictUser.email,
                 password,
+                adminSetupKey,
             });
             setSuccess('Account elevated to Admin! Launching Dashboard…');
             setCitizenConflictUser(null);
@@ -147,7 +149,7 @@ export default function LoginFlow({ onLogin }: Props) {
                     {/* Status Pill */}
                     <div style={styles.liveBadgeWrap}>
                         <span style={styles.liveDot} />
-                        <span style={styles.liveBadgeText}>Emergency Response Network · 100% Operational</span>
+                        <span style={styles.liveBadgeText}>SafeLink · Emergency Assistance Demo</span>
                     </div>
 
                     {/* Logo & Headline */}
@@ -231,7 +233,7 @@ export default function LoginFlow({ onLogin }: Props) {
                     </div>
 
                     <div style={styles.footerNote}>
-                        🔒 256-Bit Encrypted · Real-Time WebSockets · OpenStreetMap Verified Navigation
+                        🔒 Encrypted Connections · Realtime Events · Map Data Subject to Verification
                     </div>
                 </div>
             </div>
@@ -294,7 +296,7 @@ export default function LoginFlow({ onLogin }: Props) {
                             <span>⚠️ Citizen Account Detected</span>
                         </div>
                         <p style={styles.conflictText}>
-                            <strong>{citizenConflictUser.email}</strong> is registered as a Citizen. You can elevate it to Admin or proceed to the Citizen Portal.
+                            <strong>{citizenConflictUser.email}</strong> is registered as a Citizen. You can request admin elevation with an administrator setup key, or proceed to the Citizen Portal.
                         </p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                             <button
@@ -314,6 +316,15 @@ export default function LoginFlow({ onLogin }: Props) {
                     </div>
                 )}
 
+                {isAdmin && (isRegister || citizenConflictUser) && (
+                    <label style={{ display: 'block', marginBottom: 12 }}>
+                        <span style={{ display: 'block', marginBottom: 5, fontSize: 12 }}>Administrator setup key (provided by project owner)</span>
+                        <input type="password" autoComplete="off" value={adminSetupKey}
+                            onChange={e => setAdminSetupKey(e.target.value)}
+                            placeholder="Enter admin setup key" required
+                            style={{ width: '100%', padding: 12, borderRadius: 8, border: '1px solid #64748b', background: '#151a27', color: 'white', boxSizing: 'border-box' }} />
+                    </label>
+                )}
                 {/* Form */}
                 <form onSubmit={handleSubmit} style={styles.formElement} noValidate>
                     {isRegister && (
