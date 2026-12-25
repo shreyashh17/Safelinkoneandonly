@@ -2,6 +2,7 @@ import 'dotenv/config';
 import http from 'http';
 import { WebSocketServer } from 'ws';
 import app from './app';
+import localStore from './services/localStore';
 import { setupWebSocket } from './services/websocket';
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
@@ -14,4 +15,6 @@ const port = Number(process.env.PORT) || 5000;
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });
 setupWebSocket(wss);
-server.listen(port, '0.0.0.0', () => console.log(`SafeLink backend listening on ${port}`));
+localStore.initialize()
+  .then(() => server.listen(port, '0.0.0.0', () => console.log(`SafeLink backend listening on ${port}`)))
+  .catch(error => { console.error('SafeLink storage initialization failed:', error.message); process.exit(1); });
