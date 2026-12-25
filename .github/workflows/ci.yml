@@ -49,4 +49,4 @@ jobs:
           node-version: '22'
       - run: npm install --include=dev --no-audit --no-fund
       - run: npm run typecheck
-      - run: npx expo export --platform android --output-dir /tmp/safelink-android-export
+      - run: npx expo export --platform android --output-dir dist
