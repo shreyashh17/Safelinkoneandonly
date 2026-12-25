@@ -16,7 +16,7 @@ router.post('/submit', authenticate, async (req: AuthRequest, res) => {
     const distress = detectDistress(text);
     const complaint = { uid, text, category, latitude, longitude, status: 'open', createdAt: new Date().toISOString(), distress };
     const id = localStore.newId();
-    localStore.set('complaints', id, { ...complaint, id });
+    await localStore.set('complaints', id, { ...complaint, id });
     broadcast('NEW_COMPLAINT', { id, ...complaint });
     res.status(201).json({ id, complaint, distress });
 });
