@@ -14,13 +14,18 @@ import broadcastRoutes from './routes/broadcast';
 import { errorHandler } from './middleware/errorHandler';
 
 const app = express();
-
-app.use(cors({ origin: '*' }));
+const origins = (process.env.CORS_ORIGINS || '').split(',').map(s => s.trim().replace(/\/$/, '')).filter(Boolean);
+app.use(cors({
+    origin: (origin, callback) => {
+        if (!origin || origins.includes(origin) || (process.env.NODE_ENV !== 'production' && /^http:\/\/localhost:\d+$/.test(origin))) callback(null, true);
+        else callback(new Error('Origin not allowed'));
+    }
+}));
 app.use(helmet());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'safelink-backend' }));
 
-// Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/sos', sosRoutes);
 app.use('/api/complaint', complaintRoutes);
@@ -30,9 +35,5 @@ app.use('/api/event', eventRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/user', userRoutes);
 app.use('/api/broadcast', broadcastRoutes);
-
-app.get('/health', (_req, res) => res.json({ status: 'SafeLink API running ✅' }));
-
 app.use(errorHandler);
-
 export default app;
