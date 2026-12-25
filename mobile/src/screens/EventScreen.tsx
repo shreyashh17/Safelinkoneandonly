@@ -31,7 +31,7 @@ export default function EventScreen({ navigation }: any) {
 
     const contactSecurity = async (zone: Zone) => {
         if (!userLoc) { Alert.alert('Error', 'Could not get your location'); return; }
-        Alert.alert(`Contact Security – ${zone.name}`, 'Send your location to the security control room?', [
+        Alert.alert(`Contact Security – ${zone.name}`, 'Save a demo assistance request with your location? This does not contact real security.', [
             { text: 'Cancel', style: 'cancel' },
             {
                 text: 'Contact Now', onPress: async () => {
@@ -40,7 +40,7 @@ export default function EventScreen({ navigation }: any) {
                             zoneId: zone.id, message: 'User requests security assistance',
                             latitude: userLoc.latitude, longitude: userLoc.longitude,
                         });
-                        Alert.alert('✅ Sent', 'Security has been notified with your location.');
+                        Alert.alert('✅ Sent', 'Demo request saved in SafeLink. No real security team was contacted.');
                     } catch { Alert.alert('Error', 'Failed to contact security'); }
                 },
             },
@@ -70,7 +70,7 @@ export default function EventScreen({ navigation }: any) {
                 <Text style={styles.bannerIcon}>🎭</Text>
                 <View style={{ flex: 1 }}>
                     <Text style={styles.bannerTitle}>Geofenced Safety Zones</Text>
-                    <Text style={styles.bannerSub}>Contact event security instantly from within a zone</Text>
+                    <Text style={styles.bannerSub}>Practice sending demo requests from a safety zone</Text>
                 </View>
             </View>
 
