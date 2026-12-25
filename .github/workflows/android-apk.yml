@@ -1,0 +1,46 @@
+name: Build SafeLink Android APK
+on:
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/android-apk.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/android-apk.yml'
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_PUBLIC_API_URL: https://safelinkoneandonly-sree.onrender.com
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install mobile dependencies
+        run: npm install --include=dev --no-audit --no-fund
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --non-interactive --clean
+      - name: Create standalone APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon --console plain
+      - name: Upload installable Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SafeLink-Android-APK
+          path: mobile/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
