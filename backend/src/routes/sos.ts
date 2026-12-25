@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate, AuthRequest } from '../middleware/auth';
+import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth';
 import localStore from '../services/localStore';
 import { broadcast } from '../services/websocket';
 import axios from 'axios';
@@ -81,8 +81,9 @@ router.post('/trigger', authenticate, async (req: AuthRequest, res) => {
 });
 
 /* ── Resolve Alert ─────────────────────────────────────────────────────────── */
-router.patch('/:alertId/resolve', authenticate, async (req: AuthRequest, res) => {
+router.patch('/:alertId/resolve', authenticate, requireAdmin, async (req: AuthRequest, res) => {
     const id = String(req.params['alertId']);
+    if (!localStore.get('alerts', id)) { res.status(404).json({ error: 'Alert not found' }); return; }
     localStore.update('alerts', id, { status: 'resolved' });
     broadcast('ALERT_RESOLVED', { alertId: id });
     res.json({ success: true });
