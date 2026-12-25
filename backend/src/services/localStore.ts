@@ -5,7 +5,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { createPrivateKey, randomUUID, sign } from 'crypto';
+import { generateKeyPairSync, randomUUID, sign } from 'crypto';
 
 type Document = Record<string, any>;
 type Collection = Record<string, Document>;
@@ -13,6 +13,10 @@ const dir = path.resolve(process.env.DATA_DIR || path.join(process.cwd(), '.data
 const remoteMode = process.env.DATA_BACKEND === 'supabase';
 const cache = new Map<string, Collection>();
 const writes = new Map<string, Promise<void>>();
+// Ephemeral server-only signing key. The public half is served over HTTPS for
+// the pinned Supabase bridge to verify each request; no private key is stored.
+const signer = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+export const safelinkPublicKeyBase64 = signer.publicKey.export({ format: 'der', type: 'spki' }).toString('base64');
 let initialized = false;
 
 function verifyCollection(name: string): void {
@@ -40,15 +44,13 @@ function saveLocal(name: string): void {
 }
 async function remote(request: Document): Promise<any> {
   const url = process.env.SUPABASE_STORE_URL;
-  const rawKey = process.env.SAFELINK_SIGNING_PRIVATE_KEY;
-  if (!url || !/^https:\/\/[^/]+\.supabase\.co\/functions\/v1\/safelink-store$/.test(url) || !rawKey) {
+  if (!url || !/^https:\/\/[^/]+\.supabase\.co\/functions\/v1\/safelink-store$/.test(url)) {
     throw new Error('Supabase bridge is not configured');
   }
   const stamp = Date.now().toString();
   const nonce = randomUUID();
   const payload = JSON.stringify(request);
-  const privateKey = createPrivateKey({ key: Buffer.from(rawKey, 'base64'), format: 'der', type: 'pkcs8' });
-  const signature = sign('sha256', Buffer.from(stamp + '.' + nonce + '.' + payload), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64');
+  const signature = sign('sha256', Buffer.from(stamp + '.' + nonce + '.' + payload), { key: signer.privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64');
   const response = await fetch(url, {
     method: 'POST',
     headers: {
