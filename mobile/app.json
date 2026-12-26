@@ -2,7 +2,7 @@
   "expo": {
     "name": "SafeLink",
     "slug": "safelink",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "splash": {
@@ -19,7 +19,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0A0E1A"
+        "backgroundColor": "#0A0E1A",
+        "foregroundImage": "./assets/icon.png"
       },
       "package": "com.shreyashborikar.safelink",
       "permissions": [
@@ -31,7 +32,8 @@
       "blockedPermissions": [
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.SEND_SMS"
-      ]
+      ],
+      "versionCode": 2
     },
     "extra": {},
     "plugins": [
@@ -42,6 +44,7 @@
         }
       ]
     ],
-    "description": "SafeLink portfolio demo — location-based simulated emergency alerts and check-ins. Not an official emergency service."
+    "description": "SafeLink portfolio demo — location-based simulated emergency alerts and check-ins. Not an official emergency service.",
+    "icon": "./assets/icon.png"
   }
 }
