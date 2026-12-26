@@ -213,7 +213,7 @@ export default function App() {
       <Title text="Last 7 days" aside="SOS count"/>
       <Card>{dashboard.stats.alertsByDay?.length ? dashboard.stats.alertsByDay.map((d, i) => {
         const max = Math.max(1, ...(dashboard.stats.alertsByDay || []).map(x => x.count));
-        return <View key={i} style={st.barRow}><Text style={st.barName}>{d.date}</Text><View style={st.barTrack}><View style={[st.barFill, { width: (d.count / max * 100) + '%' }]}/></View><Text style={st.barName}>{d.count}</Text></View>;
+        return <View key={i} style={st.barRow}><Text style={st.barName}>{d.date}</Text><View style={st.barTrack}><View style={[st.barFill, { width: ((d.count / max * 100) + '%') as `${number}%` }]}/></View><Text style={st.barName}>{d.count}</Text></View>;
       }) : <Text style={st.muted}>No analytics available</Text>}</Card>
     </>;
     if (page === 'SOS') {
