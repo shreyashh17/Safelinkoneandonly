@@ -6,6 +6,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { triggerSOS, callEmergencyService, findNearestEmergencyStation, SOSType } from '../services/sos';
 import { startLocationTracking, stopLocationTracking } from '../services/location';
+import api from '../services/api';
 
 const EMERGENCY_SERVICES = [
     { type: 'POLICE' as SOSType, label: 'Police', emoji: '🚔', color: '#3B82F6' },
@@ -16,6 +17,26 @@ const EMERGENCY_SERVICES = [
 export default function HomeScreen({ navigation }: any) {
     const { user } = useAuth();
     const [sosActive, setSosActive] = useState(false);
+    const [sharedUpdates, setSharedUpdates] = useState<Array<{ id: string; title: string; message: string; severity?: string; timestamp?: string }>>([]);
+    const [myAlerts, setMyAlerts] = useState<Array<{ id: string; type?: string; status?: string; timestamp?: string }>>([]);
+    const [syncError, setSyncError] = useState(false);
+    const loadShared = async () => {
+        try {
+            const [updates, alerts] = await Promise.all([
+                api.get('/api/broadcast'),
+                api.get('/api/user/alerts'),
+            ]);
+            setSharedUpdates(Array.isArray(updates.data) ? updates.data.slice(0, 3) : []);
+            setMyAlerts(Array.isArray(alerts.data) ? alerts.data.slice(0, 3) : []);
+            setSyncError(false);
+        } catch { setSyncError(true); }
+    };
+
+    useEffect(() => {
+        loadShared();
+        const timer = setInterval(loadShared, 15000);
+        return () => clearInterval(timer);
+    }, []);
     const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
     const pulseAnim = useRef(new Animated.Value(1)).current;
     const glowAnim = useRef(new Animated.Value(0.4)).current;
@@ -52,6 +73,7 @@ export default function HomeScreen({ navigation }: any) {
                     onPress: async () => {
                         try {
                             await triggerSOS('SOS', `EMERGENCY! User ${user?.name} needs help!`);
+                            await loadShared();
                             Alert.alert('Demo alert saved', 'The SafeLink demo dashboard received the alert. Real emergency services were NOT notified.');
                         } catch (e: any) {
                             Alert.alert('Demo alert failed', e.message || 'No alert was sent.');
@@ -154,6 +176,36 @@ export default function HomeScreen({ navigation }: any) {
                     </View>
                 </View>
 
+                {/* Admin-to-citizen updates from the same Render / Supabase system */}
+                <View style={styles.section}>
+                    <View style={styles.sharedHeading}>
+                        <Text style={styles.sectionTitle}>SafeLink Updates</Text>
+                        <TouchableOpacity onPress={loadShared}><Text style={styles.sharedRefresh}>↻ Refresh</Text></TouchableOpacity>
+                    </View>
+                    {sharedUpdates.length === 0 && <Text style={styles.sharedEmpty}>
+                        {syncError ? 'Updates are temporarily unavailable. Pull again when online.' : 'No admin announcements yet.'}
+                    </Text>}
+                    {sharedUpdates.map(update => (
+                        <View key={update.id} style={styles.sharedCard}>
+                            <Text style={styles.sharedTag}>{(update.severity || 'info').toUpperCase()} · DEMO ANNOUNCEMENT</Text>
+                            <Text style={styles.sharedTitle}>{update.title}</Text>
+                            <Text style={styles.sharedBody}>{update.message}</Text>
+                            <Text style={styles.sharedDate}>{update.timestamp ? new Date(update.timestamp).toLocaleString('en-IN') : ''}</Text>
+                        </View>
+                    ))}
+                </View>
+                <View style={styles.section}>
+                    <Text style={styles.sectionTitle}>My Recent SOS Status</Text>
+                    {myAlerts.length === 0 && <Text style={styles.sharedEmpty}>No demo SOS alerts on your account.</Text>}
+                    {myAlerts.map(alert => (
+                        <View key={alert.id} style={styles.statusCard}>
+                            <Text style={styles.statusCardTitle}>{alert.type || 'SOS'} · {alert.status === 'resolved' ? 'Resolved in demo' : 'Active demo alert'}</Text>
+                            <Text style={styles.sharedDate}>{alert.timestamp ? new Date(alert.timestamp).toLocaleString('en-IN') : ''}</Text>
+                        </View>
+                    ))}
+                    <Text style={styles.sharedWarning}>Only demo status. “Resolved” does not mean emergency responders attended.</Text>
+                </View>
+
                 {/* Status Banner */}
                 <View style={styles.statusBanner}>
                     <Text style={styles.statusDot}>🟢</Text>
@@ -206,6 +258,17 @@ const styles = StyleSheet.create({
     },
     actionIcon: { fontSize: 28 },
     actionLabel: { fontSize: 13, color: '#ccc', marginTop: 8, fontWeight: '600', textAlign: 'center' },
+    sharedHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    sharedRefresh: { color: '#60A5FA', fontWeight: '700', fontSize: 12, marginBottom: 12 },
+    sharedEmpty: { color: '#8A9AB4', fontSize: 13, paddingVertical: 12 },
+    sharedCard: { backgroundColor: '#15223C', borderWidth: 1, borderColor: '#334A6A', borderRadius: 13, padding: 15, marginBottom: 10 },
+    sharedTag: { color: '#60A5FA', fontSize: 10, fontWeight: '800', letterSpacing: .5, marginBottom: 7 },
+    sharedTitle: { color: '#fff', fontSize: 15, fontWeight: '800', marginBottom: 6 },
+    sharedBody: { color: '#CED8E9', fontSize: 13, lineHeight: 20 },
+    sharedDate: { color: '#8B9DB8', fontSize: 11, marginTop: 8 },
+    statusCard: { backgroundColor: '#15221C', borderWidth: 1, borderColor: '#295343', borderRadius: 13, padding: 14, marginBottom: 9 },
+    statusCardTitle: { color: '#86EFAC', fontSize: 13, fontWeight: '800' },
+    sharedWarning: { color: '#8B9DB8', fontSize: 11, lineHeight: 18, marginTop: 4 },
     statusBanner: {
         flexDirection: 'row', alignItems: 'center', backgroundColor: '#0D2218',
         borderRadius: 12, padding: 14, borderWidth: 1, borderColor: '#0D4A2A',
