@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "SafeLink Admin",
+    "slug": "safelink-admin",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#080E1A"
+    },
+    "android": {
+      "package": "com.shreyashborikar.safelinkadmin",
+      "adaptiveIcon": {
+        "backgroundColor": "#080E1A"
+      },
+      "permissions": [
+        "INTERNET"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.SEND_SMS"
+      ]
+    },
+    "extra": {},
+    "description": "Separate administrator companion app for SafeLink portfolio demo. Requires existing authorized admin. Not an official emergency service."
+  }
+}
