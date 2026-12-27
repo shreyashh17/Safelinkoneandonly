@@ -100,7 +100,9 @@ function Login({ onSuccess }: { onSuccess: (admin: Admin) => void }) {
         <TouchableOpacity onPress={submit} disabled={busy} style={[styles.primaryButton, { opacity: busy ? .6 : 1 }]}>
           {busy ? <ActivityIndicator color={C.bg} /> : <Text style={styles.primaryText}>Sign in to console  →</Text>}
         </TouchableOpacity>
-        <Text style={styles.loginHint}>Only existing SafeLink administrator accounts can sign in. No admin registration is available in this app.</Text>
+        <Text style={styles.loginHint}>Only authorized administrator accounts can sign in. If you have a citizen account, use the website administrator setup flow with your private setup key.</Text>
+      <SmallButton title="Open website / set up admin account" onPress={() => Linking.openURL('https://safelink-web-seven.vercel.app').catch(() => Alert.alert('Cannot open website'))} />
+      <Label>First connection can take up to 90 seconds on the free server.</Label>
       </Panel>
       <Text style={styles.disclaimer}>DEMO ENVIRONMENT · NOT A PUBLIC EMERGENCY SERVICE</Text>
     </ScrollView>
@@ -130,7 +132,7 @@ function Overview({ data, go }: { data: Dashboard; go: (tab: Tab) => void }) {
     {latest.length ? latest.map(item => <Panel key={item.id}>
       <View style={styles.cardTop}><Pill text="Needs review" tint={C.red} /><Label>{fmtDate(item.timestamp)}</Label></View>
       <Text style={styles.cardTitle}>{item.type || 'SOS'} · {item.message || 'Location alert'}</Text>
-      <Label>Citizen ID: {item.uid.slice(0, 12)}…</Label>
+      <Label>Citizen ID: {(item.uid || 'Unknown').slice(0, 12)}…</Label>
     </Panel>) : <Panel><Text style={styles.emptyTitle}>Queue is clear</Text><Label>No active demo SOS alerts at the moment.</Label></Panel>}
     <View style={styles.summaryLine}><Label>{locations.length} location updates in the shared store</Label><Label>{complaints.length} complaints logged</Label></View>
   </>;
@@ -140,9 +142,11 @@ function AlertsTab({ items, resolving, onResolve, citizens }: {
   items: AlertItem[]; resolving: string | null; onResolve: (id: string) => void; citizens: Citizen[];
 }) {
   const [filter, setFilter] = useState<'active' | 'all'>('active');
+  const [search, setSearch] = useState('');
   const byId = new Map(citizens.map(u => [u.uid, u]));
-  const shown = items.filter(a => filter === 'all' || a.status === 'active');
+  const shown = items.filter(a => (filter === 'all' || a.status === 'active') && [a.id, a.type, a.message, byId.get(a.uid)?.name].join(' ').toLowerCase().includes(search.toLowerCase()));
   return <>
+    <TextInput style={styles.input} value={search} onChangeText={setSearch} placeholder="Search alerts or citizen name" placeholderTextColor={C.subtle} />
     <View style={styles.filterRow}>
       <TouchableOpacity onPress={() => setFilter('active')} style={[styles.filter, filter === 'active' && styles.filterSelected]}><Text style={[styles.filterText, filter === 'active' && styles.filterSelectedText]}>Active ({items.filter(a => a.status === 'active').length})</Text></TouchableOpacity>
       <TouchableOpacity onPress={() => setFilter('all')} style={[styles.filter, filter === 'all' && styles.filterSelected]}><Text style={[styles.filterText, filter === 'all' && styles.filterSelectedText]}>All ({items.length})</Text></TouchableOpacity>
@@ -324,17 +328,17 @@ function Console({ admin, onSignOut }: { admin: Admin; onSignOut: () => void }) 
           <Text style={styles.brandSub}>CONNECTED OPERATIONS CONSOLE</Text></View></View>
       <TouchableOpacity onPress={signout} style={styles.signout} accessibilityLabel="Sign out"><Text style={{ color: C.muted, fontWeight: '700' }}>Exit</Text></TouchableOpacity>
     </View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
+    <ScrollView style={{ flexGrow: 0, flexShrink: 0 }} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
       {TABS.map(item => <TouchableOpacity key={item.key} onPress={() => setTab(item.key)}
         style={[styles.tab, tab === item.key && styles.tabActive]}>
         <Text style={[styles.tabSymbol, tab === item.key && { color: C.blue }]}>{item.symbol}</Text>
         <Text style={[styles.tabText, tab === item.key && { color: C.white }]}>{item.name}</Text>
       </TouchableOpacity>)}
     </ScrollView>
-    <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => reload(true)} tintColor={C.blue} />}
+    <ScrollView style={{ flex: 1 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => reload(true)} tintColor={C.blue} />}
       contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.pageIntro}>
-        <View><Text style={styles.greeting}>Hi, {admin.name.split(' ')[0]} <Text style={{ color: C.blue }}>✳</Text></Text>
+        <View><Text style={styles.greeting}>Hi, {(admin.name || 'Admin').split(' ')[0]} <Text style={{ color: C.blue }}>✳</Text></Text>
           <Label>{tab === 'overview' ? 'Your network at a glance' : TABS.find(t => t.key === tab)?.name + ' · SafeLink shared data'}</Label></View>
         <TouchableOpacity accessibilityRole="button" style={styles.refresh} onPress={() => reload(true)}><Text style={styles.refreshText}>↻</Text></TouchableOpacity>
       </View>

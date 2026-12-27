@@ -20,7 +20,7 @@ export class ApiError extends Error {
 export async function request<T>(path: string, options: RequestInit = {}, tokenOverride?: string): Promise<T> {
   const token = tokenOverride || await readToken();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 22000);
+  const timeout = setTimeout(() => controller.abort(), 90000);
   try {
     const response = await fetch(API_URL + path, {
       ...options,
@@ -34,6 +34,7 @@ export async function request<T>(path: string, options: RequestInit = {}, tokenO
     });
     const data: any = await response.json().catch(() => ({}));
     if (!response.ok) throw new ApiError(typeof data.error === 'string' ? data.error : `Request failed (${response.status})`, response.status);
+    if (!data || typeof data !== 'object' || Object.keys(data).length === 0) throw new ApiError('SafeLink returned an invalid response. Retry after the server wakes up.', 502);
     return data as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
@@ -46,6 +47,7 @@ export async function signIn(email: string, password: string): Promise<Admin> {
     method: 'POST', body: JSON.stringify({ email: email.trim(), password }),
   });
   if (result.role !== 'admin') throw new ApiError('This is an administrator-only app. Your account does not have admin access.', 403);
+  if (!result.token || !result.uid) throw new ApiError('Invalid login response. Please retry.', 502);
   await saveToken(result.token);
   return { uid: result.uid, name: result.name, email: result.email, role: 'admin' };
 }
@@ -59,7 +61,7 @@ export async function restoreSession(): Promise<Admin | null> {
     return user;
   } catch (error) {
     // Retain token if Render is asleep or the device is offline; never show admin data without verification.
-    if (error instanceof ApiError && error.status === 0) throw error;
+    if (!(error instanceof ApiError) || ![401, 403, 404].includes(error.status)) throw error;
     await clearToken(); return null;
   }
 }
