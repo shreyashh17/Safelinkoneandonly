@@ -6,18 +6,19 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import {
-  Admin, AlertItem, ApiError, Broadcast, Citizen, Complaint, DashboardStats,
+  Admin, AlertItem, ApiError, Broadcast, CallLog, Citizen, Complaint, DashboardStats,
   Location, API_URL, clearToken, loadDashboard, publishAnnouncement,
-  resolveAlert, restoreSession, signIn,
+  resolveAlert, restoreSession, setupAdminAccount, signIn, updateComplaintStatus,
 } from './src/api';
 import { C } from './src/theme';
 
-type Tab = 'overview' | 'alerts' | 'reports' | 'people' | 'updates';
+type Tab = 'overview' | 'alerts' | 'reports' | 'calls' | 'people' | 'updates';
 type Dashboard = Awaited<ReturnType<typeof loadDashboard>>;
 const TABS: { key: Tab; name: string; symbol: string }[] = [
   { key: 'overview', name: 'Overview', symbol: '◫' },
   { key: 'alerts', name: 'SOS', symbol: '◉' },
   { key: 'reports', name: 'Reports', symbol: '▤' },
+  { key: 'calls', name: 'Calls', symbol: '☎' },
   { key: 'people', name: 'People', symbol: '♙' },
   { key: 'updates', name: 'Updates', symbol: '◇' },
 ];
@@ -71,12 +72,21 @@ function Stat({ name, value, tint }: { name: string; value: number; tint: string
 function Login({ onSuccess }: { onSuccess: (admin: Admin) => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [setup, setSetup] = useState(false);
+  const [existing, setExisting] = useState(true);
+  const [setupKey, setSetupKey] = useState('');
+  const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const submit = async () => {
-    if (!email.includes('@') || !password) { setError('Enter your administrator email and password.'); return; }
+    if (!email.includes('@') || password.length < 6) { setError('Enter your email and password (at least 6 characters).'); return; }
+    if (setup && (!setupKey.trim() || (!existing && !name.trim()))) { setError('Enter the private admin setup key and your full name for a new account.'); return; }
     setBusy(true); setError('');
-    try { onSuccess(await signIn(email, password)); }
+    try {
+      const admin = setup ? await setupAdminAccount(name, email, password, setupKey, existing) : await signIn(email, password);
+      setSetupKey('');
+      onSuccess(admin);
+    }
     catch (e) { setError(errorText(e)); }
     finally { setBusy(false); }
   };
@@ -87,7 +97,7 @@ function Login({ onSuccess }: { onSuccess: (admin: Admin) => void }) {
       <Text style={styles.loginHeading}>Make every{ '\n' }second count.</Text>
       <Text style={styles.loginSub}>A dedicated command center for SafeLink demo activity, connected to the citizen app and web console.</Text>
       <Panel style={{ marginTop: 34 }}>
-        <Text style={styles.formHeading}>Administrator sign in</Text>
+        <Text style={styles.formHeading}>{setup ? 'Activate administrator access' : 'Administrator sign in'}</Text>
         <Text style={styles.inputLabel}>EMAIL ADDRESS</Text>
         <TextInput placeholder="admin@example.com" placeholderTextColor={C.subtle} value={email}
           onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email"
@@ -96,11 +106,27 @@ function Login({ onSuccess }: { onSuccess: (admin: Admin) => void }) {
         <TextInput placeholder="Your password" placeholderTextColor={C.subtle} value={password}
           onChangeText={setPassword} secureTextEntry autoComplete="current-password"
           style={styles.input} accessibilityLabel="Admin password" />
+        {setup && <>
+          <View style={styles.filterRow}>
+            <SmallButton title="Existing citizen account" onPress={() => setExisting(true)} variant={existing ? 'green' : 'muted'} />
+            <SmallButton title="Create new admin account" onPress={() => setExisting(false)} variant={!existing ? 'green' : 'muted'} />
+          </View>
+          {!existing && <>
+            <Text style={styles.inputLabel}>FULL NAME</Text>
+            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Full name" placeholderTextColor={C.subtle} />
+          </>}
+          <Text style={styles.inputLabel}>PRIVATE ADMIN SETUP KEY</Text>
+          <TextInput style={styles.input} value={setupKey} onChangeText={setSetupKey} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Key configured on Render" placeholderTextColor={C.subtle} />
+          <Label>The key must match the protected ADMIN_SETUP_KEY on Render. It is sent only to the backend over HTTPS and is never saved on your device.</Label>
+        </>}
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <TouchableOpacity onPress={submit} disabled={busy} style={[styles.primaryButton, { opacity: busy ? .6 : 1 }]}>
-          {busy ? <ActivityIndicator color={C.bg} /> : <Text style={styles.primaryText}>Sign in to console  →</Text>}
+          {busy ? <ActivityIndicator color={C.bg} /> : <Text style={styles.primaryText}>{setup ? 'Verify key and activate admin  →' : 'Sign in to console  →'}</Text>}
         </TouchableOpacity>
-        <Text style={styles.loginHint}>Only existing SafeLink administrator accounts can sign in. No admin registration is available in this app.</Text>
+        <Text style={styles.loginHint}>Only authorized administrator accounts can sign in. Administrator setup requires the private setup key configured by the project owner.</Text>
+      <SmallButton title={setup ? 'Back to sign in' : 'First time? Activate admin account'} onPress={() => { setSetup(!setup); setError(''); setSetupKey(''); }} />
+      <SmallButton title="Open SafeLink website" variant="muted" onPress={() => Linking.openURL('https://safelink-web-seven.vercel.app').catch(() => Alert.alert('Cannot open website'))} />
+      <Label>First connection can take up to 90 seconds on the free server.</Label>
       </Panel>
       <Text style={styles.disclaimer}>DEMO ENVIRONMENT · NOT A PUBLIC EMERGENCY SERVICE</Text>
     </ScrollView>
@@ -130,7 +156,7 @@ function Overview({ data, go }: { data: Dashboard; go: (tab: Tab) => void }) {
     {latest.length ? latest.map(item => <Panel key={item.id}>
       <View style={styles.cardTop}><Pill text="Needs review" tint={C.red} /><Label>{fmtDate(item.timestamp)}</Label></View>
       <Text style={styles.cardTitle}>{item.type || 'SOS'} · {item.message || 'Location alert'}</Text>
-      <Label>Citizen ID: {item.uid.slice(0, 12)}…</Label>
+      <Label>Citizen ID: {(item.uid || 'Unknown').slice(0, 12)}…</Label>
     </Panel>) : <Panel><Text style={styles.emptyTitle}>Queue is clear</Text><Label>No active demo SOS alerts at the moment.</Label></Panel>}
     <View style={styles.summaryLine}><Label>{locations.length} location updates in the shared store</Label><Label>{complaints.length} complaints logged</Label></View>
   </>;
@@ -140,9 +166,11 @@ function AlertsTab({ items, resolving, onResolve, citizens }: {
   items: AlertItem[]; resolving: string | null; onResolve: (id: string) => void; citizens: Citizen[];
 }) {
   const [filter, setFilter] = useState<'active' | 'all'>('active');
+  const [search, setSearch] = useState('');
   const byId = new Map(citizens.map(u => [u.uid, u]));
-  const shown = items.filter(a => filter === 'all' || a.status === 'active');
+  const shown = items.filter(a => (filter === 'all' || a.status === 'active') && [a.id, a.type, a.message, byId.get(a.uid)?.name].join(' ').toLowerCase().includes(search.toLowerCase()));
   return <>
+    <TextInput style={styles.input} value={search} onChangeText={setSearch} placeholder="Search alerts or citizen name" placeholderTextColor={C.subtle} />
     <View style={styles.filterRow}>
       <TouchableOpacity onPress={() => setFilter('active')} style={[styles.filter, filter === 'active' && styles.filterSelected]}><Text style={[styles.filterText, filter === 'active' && styles.filterSelectedText]}>Active ({items.filter(a => a.status === 'active').length})</Text></TouchableOpacity>
       <TouchableOpacity onPress={() => setFilter('all')} style={[styles.filter, filter === 'all' && styles.filterSelected]}><Text style={[styles.filterText, filter === 'all' && styles.filterSelectedText]}>All ({items.length})</Text></TouchableOpacity>
@@ -169,7 +197,7 @@ function AlertsTab({ items, resolving, onResolve, citizens }: {
   </>;
 }
 
-function ReportsTab({ items, citizens }: { items: Complaint[]; citizens: Citizen[] }) {
+function ReportsTab({ items, citizens, updating, onUpdate }: { items: Complaint[]; citizens: Citizen[]; updating: string | null; onUpdate: (id: string, status: 'in_progress' | 'resolved') => void }) {
   const byId = new Map(citizens.map(u => [u.uid, u]));
   return <>
     <SectionTitle title="Citizen reports" right={`${items.length} total`} />
@@ -179,6 +207,28 @@ function ReportsTab({ items, citizens }: { items: Complaint[]; citizens: Citizen
       <Text style={styles.cardBody}>{item.text || 'No report text.'}</Text>
       <View style={styles.rule} /><Label>By {byId.get(item.uid)?.name || item.uid}</Label>
       <Label>Status: {item.status || 'open'}</Label>
+      <View style={styles.actions}>
+        {item.status !== 'in_progress' && item.status !== 'resolved' && <SmallButton title="Mark in progress" disabled={!!updating} onPress={() => onUpdate(item.id, 'in_progress')} />}
+        {item.status !== 'resolved' && <SmallButton title={updating === item.id ? 'Saving…' : 'Resolve report'} variant="green" disabled={!!updating} onPress={() => onUpdate(item.id, 'resolved')} />}
+      </View>
+    </Panel>)}
+  </>;
+}
+
+function CallsTab({ items, citizens }: { items: CallLog[]; citizens: Citizen[] }) {
+  const byId = new Map(citizens.map(u => [u.uid, u]));
+  return <>
+    <SectionTitle title="Emergency call attempts" right={`${items.length} logged`} />
+    <Panel><Label>These are citizen-reported call attempts. An entry does not prove that a call connected or that help was dispatched.</Label></Panel>
+    {!items.length && <Panel><Text style={styles.emptyTitle}>No call attempts logged</Text></Panel>}
+    {items.map(item => <Panel key={item.id}>
+      <View style={styles.cardTop}><Pill text={item.serviceType || 'Call attempt'} /><Label>{fmtDate(item.timestamp)}</Label></View>
+      <Text style={styles.cardTitle}>{item.stationName || 'Emergency service'}</Text>
+      <Label>By {byId.get(item.uid)?.name || 'Unknown citizen'}</Label>
+      {item.stationPhone ? <Label>Number: {item.stationPhone}</Label> : null}
+      {coordsValid(item.latitude, item.longitude) && <View style={styles.actions}>
+        <SmallButton title="Reported location ↗" onPress={() => mapOpen(item.latitude, item.longitude)} />
+      </View>}
     </Panel>)}
   </>;
 }
@@ -266,6 +316,7 @@ function Console({ admin, onSignOut }: { admin: Admin; onSignOut: () => void }) 
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [resolving, setResolving] = useState<string | null>(null);
+  const [updatingComplaint, setUpdatingComplaint] = useState<string | null>(null);
   const refreshingRef = useRef(false);
   const reload = useCallback(async (showSpinner = false) => {
     if (refreshingRef.current) return;
@@ -312,6 +363,15 @@ function Console({ admin, onSignOut }: { admin: Admin; onSignOut: () => void }) 
       finally { setResolving(null); }
     } },
   ]);
+  const askUpdateComplaint = (id: string, status: 'in_progress' | 'resolved') => Alert.alert('Update report?', `Set this demo report to ${status.replace('_', ' ')}?`, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Confirm', onPress: async () => {
+      setUpdatingComplaint(id);
+      try { await updateComplaintStatus(id, status); await reload(true); }
+      catch (e) { Alert.alert('Report update failed', errorText(e)); }
+      finally { setUpdatingComplaint(null); }
+    } },
+  ]);
   const signout = () => Alert.alert('Sign out?', 'Sign out of this admin device?', [
     { text: 'Stay', style: 'cancel' },
     { text: 'Sign out', onPress: async () => { await clearToken(); onSignOut(); } },
@@ -324,17 +384,17 @@ function Console({ admin, onSignOut }: { admin: Admin; onSignOut: () => void }) 
           <Text style={styles.brandSub}>CONNECTED OPERATIONS CONSOLE</Text></View></View>
       <TouchableOpacity onPress={signout} style={styles.signout} accessibilityLabel="Sign out"><Text style={{ color: C.muted, fontWeight: '700' }}>Exit</Text></TouchableOpacity>
     </View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
+    <ScrollView style={{ flexGrow: 0, flexShrink: 0 }} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
       {TABS.map(item => <TouchableOpacity key={item.key} onPress={() => setTab(item.key)}
         style={[styles.tab, tab === item.key && styles.tabActive]}>
         <Text style={[styles.tabSymbol, tab === item.key && { color: C.blue }]}>{item.symbol}</Text>
         <Text style={[styles.tabText, tab === item.key && { color: C.white }]}>{item.name}</Text>
       </TouchableOpacity>)}
     </ScrollView>
-    <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => reload(true)} tintColor={C.blue} />}
+    <ScrollView style={{ flex: 1 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => reload(true)} tintColor={C.blue} />}
       contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.pageIntro}>
-        <View><Text style={styles.greeting}>Hi, {admin.name.split(' ')[0]} <Text style={{ color: C.blue }}>✳</Text></Text>
+        <View><Text style={styles.greeting}>Hi, {(admin.name || 'Admin').split(' ')[0]} <Text style={{ color: C.blue }}>✳</Text></Text>
           <Label>{tab === 'overview' ? 'Your network at a glance' : TABS.find(t => t.key === tab)?.name + ' · SafeLink shared data'}</Label></View>
         <TouchableOpacity accessibilityRole="button" style={styles.refresh} onPress={() => reload(true)}><Text style={styles.refreshText}>↻</Text></TouchableOpacity>
       </View>
@@ -342,7 +402,8 @@ function Console({ admin, onSignOut }: { admin: Admin; onSignOut: () => void }) 
       {loading && !data ? <View style={styles.loading}><ActivityIndicator size="large" color={C.blue} /><Label>Loading secure admin data…</Label></View> : null}
       {data && tab === 'overview' && <Overview data={data} go={setTab} />}
       {data && tab === 'alerts' && <AlertsTab items={data.alerts} citizens={data.citizens} resolving={resolving} onResolve={askResolve} />}
-      {data && tab === 'reports' && <ReportsTab items={data.complaints} citizens={data.citizens} />}
+      {data && tab === 'reports' && <ReportsTab items={data.complaints} citizens={data.citizens} updating={updatingComplaint} onUpdate={askUpdateComplaint} />}
+      {data && tab === 'calls' && <CallsTab items={data.callLogs} citizens={data.citizens} />}
       {data && tab === 'people' && <PeopleTab citizens={data.citizens} locations={data.locations} />}
       {data && tab === 'updates' && <UpdatesTab announcements={data.announcements} onPublish={async (title, message, severity, area) => { await publishAnnouncement(title, message, severity, area); await reload(true); }} />}
       <Text style={styles.footer}>SHARED VIA RENDER + SUPABASE · DEMO ONLY</Text>

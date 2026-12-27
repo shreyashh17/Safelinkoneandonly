@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import localStore from '../services/localStore';
+import { broadcast } from '../services/websocket';
 
 const router = Router();
 
@@ -101,6 +102,21 @@ router.get('/stats', authenticate, requireAdmin, async (_req, res) => {
         complaintByCategory,
         callsByService,
     });
+});
+
+// Only admins can review and update citizen reports. Durable storage must succeed first.
+router.patch('/complaints/:id/status', authenticate, requireAdmin, async (req, res) => {
+    const id = String(req.params.id || '');
+    const status = req.body?.status;
+    if (status !== 'open' && status !== 'in_progress' && status !== 'resolved') {
+        res.status(400).json({ error: 'Invalid complaint status' }); return;
+    }
+    const complaint = localStore.get<any>('complaints', id);
+    if (!complaint) { res.status(404).json({ error: 'Complaint not found' }); return; }
+    const updated = { ...complaint, status, reviewedAt: new Date().toISOString(), reviewedBy: (req as any).user.uid };
+    await localStore.set('complaints', id, updated);
+    broadcast('COMPLAINT_UPDATED', { id, status });
+    res.json({ success: true, id, status });
 });
 
 // ── Emergency call logs ───────────────────────────────────────────────────────
