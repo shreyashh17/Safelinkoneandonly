@@ -8,6 +8,7 @@ export type Complaint = { id: string; uid: string; text?: string; category?: str
 export type Citizen = { uid: string; name: string; email: string; phone?: string; role?: string };
 export type Location = { uid: string; latitude: number; longitude: number; updatedAt?: string; accuracy?: number };
 export type DashboardStats = { totalUsers: number; totalAlerts: number; activeAlerts: number; resolvedAlerts: number; totalComplaints: number; distressComplaints: number };
+export type CallLog = { id: string; uid: string; serviceType?: string; stationName?: string; stationPhone?: string; timestamp?: string; latitude?: number; longitude?: number };
 export type Broadcast = { id: string; title: string; message: string; severity?: string; area?: string; timestamp?: string };
 
 export async function readToken(): Promise<string | null> { return SecureStore.getItemAsync(TOKEN_KEY); }
@@ -52,6 +53,17 @@ export async function signIn(email: string, password: string): Promise<Admin> {
   return { uid: result.uid, name: result.name, email: result.email, role: 'admin' };
 }
 
+export async function setupAdminAccount(name: string, email: string, password: string, adminSetupKey: string, existingAccount: boolean): Promise<Admin> {
+  const path = existingAccount ? '/api/auth/upgrade' : '/api/auth/register';
+  const result = await request<Admin & { token: string }>(path, {
+    method: 'POST',
+    body: JSON.stringify({ name: name.trim(), email: email.trim(), password, adminSetupKey, role: 'admin' }),
+  });
+  if (result.role !== 'admin' || !result.uid || !result.token) throw new ApiError('Administrator setup was not confirmed by the server.', 502);
+  await saveToken(result.token);
+  return { uid: result.uid, name: result.name, email: result.email, role: 'admin' };
+}
+
 export async function restoreSession(): Promise<Admin | null> {
   const token = await readToken();
   if (!token) return null;
@@ -67,15 +79,16 @@ export async function restoreSession(): Promise<Admin | null> {
 }
 
 export async function loadDashboard() {
-  const [stats, alerts, complaints, citizens, locations, announcements] = await Promise.all([
+  const [stats, alerts, complaints, citizens, locations, announcements, callLogs] = await Promise.all([
     request<DashboardStats>('/api/admin/stats'),
     request<AlertItem[]>('/api/admin/alerts'),
     request<Complaint[]>('/api/admin/complaints'),
     request<Citizen[]>('/api/admin/users'),
     request<Location[]>('/api/admin/locations'),
     request<Broadcast[]>('/api/broadcast'),
+    request<CallLog[]>('/api/admin/call-logs'),
   ]);
-  return { stats, alerts, complaints, citizens, locations, announcements };
+  return { stats, alerts, complaints, citizens, locations, announcements, callLogs };
 }
 
 export async function resolveAlert(id: string): Promise<void> {
@@ -84,4 +97,10 @@ export async function resolveAlert(id: string): Promise<void> {
 
 export async function publishAnnouncement(title: string, message: string, severity: string, area: string): Promise<void> {
   await request('/api/broadcast', { method: 'POST', body: JSON.stringify({ title, message, severity, area }) });
+}
+
+export async function updateComplaintStatus(id: string, status: 'in_progress' | 'resolved'): Promise<void> {
+  await request(`/api/admin/complaints/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH', body: JSON.stringify({ status }),
+  });
 }
