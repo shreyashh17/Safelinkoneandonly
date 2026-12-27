@@ -35,7 +35,8 @@ export async function request<T>(path: string, options: RequestInit = {}, tokenO
     });
     const data: any = await response.json().catch(() => ({}));
     if (!response.ok) throw new ApiError(typeof data.error === 'string' ? data.error : `Request failed (${response.status})`, response.status);
-    if (!data || typeof data !== 'object' || Object.keys(data).length === 0) throw new ApiError('SafeLink returned an invalid response. Retry after the server wakes up.', 502);
+    // An empty array is a valid response when there are no SOS alerts, reports or calls.
+    if (data === null || typeof data !== 'object' || (!Array.isArray(data) && Object.keys(data).length === 0)) throw new ApiError('SafeLink returned an invalid response. Retry after the server wakes up.', 502);
     return data as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
