@@ -5,7 +5,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { generateKeyPairSync, randomUUID, sign } from 'crypto';
+import { createECDH, createPrivateKey, createPublicKey, hkdfSync, randomUUID, sign } from 'crypto';
 
 type Document = Record<string, any>;
 type Collection = Record<string, Document>;
@@ -13,9 +13,34 @@ const dir = path.resolve(process.env.DATA_DIR || path.join(process.cwd(), '.data
 const remoteMode = process.env.DATA_BACKEND === 'supabase';
 const cache = new Map<string, Collection>();
 const writes = new Map<string, Promise<void>>();
-// Ephemeral server-only signing key. The public half is served over HTTPS for
-// the pinned Supabase bridge to verify each request; no private key is stored.
-const signer = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+// Stable server-only signing key derived with purpose-separated HKDF from the
+// existing JWT_SECRET, which is already managed in Render's private environment.
+// Using the same key across instances prevents zero-downtime deploys from failing
+// while Supabase fetches the public key from the previously active instance.
+// The derived private key never leaves the backend and is never sent to clients.
+function makeStoreSigner() {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) throw new Error('JWT_SECRET must be at least 32 characters');
+  const seed = Buffer.from(hkdfSync(
+    'sha256', Buffer.from(secret, 'utf8'),
+    Buffer.from('safelink-store-v1', 'utf8'),
+    Buffer.from('render-supabase-es256', 'utf8'), 32,
+  ));
+  const ecdh = createECDH('prime256v1');
+  ecdh.setPrivateKey(seed);
+  const publicPoint = ecdh.getPublicKey(undefined, 'uncompressed');
+  const privateKey = createPrivateKey({
+    format: 'jwk', key: {
+      kty: 'EC', crv: 'P-256',
+      d: seed.toString('base64url'),
+      x: publicPoint.subarray(1, 33).toString('base64url'),
+      y: publicPoint.subarray(33, 65).toString('base64url'),
+    },
+  });
+  seed.fill(0);
+  return { privateKey, publicKey: createPublicKey(privateKey) };
+}
+const signer = makeStoreSigner();
 export const safelinkPublicKeyBase64 = signer.publicKey.export({ format: 'der', type: 'spki' }).toString('base64');
 let initialized = false;
 

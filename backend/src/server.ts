@@ -17,7 +17,32 @@ const wss = new WebSocketServer({ server });
 setupWebSocket(wss);
 server.listen(port, '0.0.0.0', () => {
   console.log(`SafeLink backend listening on ${port}, awaiting storage`);
-  localStore.initialize()
-    .then(() => { markStorageReady(); console.log('SafeLink storage ready'); })
-    .catch(error => { console.error('SafeLink storage initialization failed:', error.message); process.exit(1); });
+  // First deploy after key stabilization can briefly overlap with an older
+  // instance that publishes a different public key. Keep the public-key route
+  // available while retrying until Render switches traffic to this instance.
+  const hydrate = async () => {
+    const deadline = Date.now() + 180000;
+    let attempt = 0;
+    for (;;) {
+      try {
+        await localStore.initialize();
+        markStorageReady();
+        console.log('SafeLink storage ready');
+        return;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unknown storage error';
+        if (Date.now() > deadline) {
+          console.error('SafeLink storage initialization failed:', message);
+          process.exitCode = 1;
+          server.close();
+          return;
+        }
+        const delay = Math.min(2000 + attempt * 1000, 10000);
+        console.warn('SafeLink storage not ready; retrying:', message);
+        await new Promise(resolve => setTimeout(resolve, delay));
+        attempt++;
+      }
+    }
+  };
+  hydrate().catch(error => { console.error('SafeLink initialization failed:', error); process.exit(1); });
 });
