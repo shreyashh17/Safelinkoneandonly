@@ -2,6 +2,7 @@ import * as Location from 'expo-location';
 import api from './api';
 
 let locationWatcher: Location.LocationSubscription | null = null;
+let generation=0;
 let lastKnownLocation: { latitude: number; longitude: number } | null = null;
 
 export async function requestLocationPermission(): Promise<boolean> {
@@ -24,28 +25,16 @@ export function getLastKnownLocation() {
     return lastKnownLocation;
 }
 
-export async function startLocationTracking(onUpdate: (loc: { latitude: number; longitude: number }) => void): Promise<void> {
-    const granted = await requestLocationPermission();
-    if (!granted) return;
-
-    locationWatcher = await Location.watchPositionAsync(
-        { accuracy: Location.Accuracy.High, timeInterval: 5000, distanceInterval: 10 },
-        async (loc) => {
-            const coords = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
-            lastKnownLocation = coords;
-            onUpdate(coords);
-            // Push to backend silently
-            try {
-                await api.post('/api/location/update', { ...coords, accuracy: loc.coords.accuracy });
-            } catch { }
-        }
-    );
+export async function startLocationTracking(onUpdate:(loc:{latitude:number;longitude:number})=>void,onDelivery?:(ok:boolean)=>void):Promise<boolean>{
+ stopLocationTracking(); const g=generation;
+ if(!(await requestLocationPermission())||g!==generation)return false;
+ let sending=false;
+ const w=await Location.watchPositionAsync({accuracy:Location.Accuracy.High,timeInterval:10000,distanceInterval:15},async l=>{
+ if(g!==generation)return;const coords={latitude:l.coords.latitude,longitude:l.coords.longitude};lastKnownLocation=coords;onUpdate(coords);if(sending)return;sending=true;
+ try{await api.post('/api/location/update',{...coords,accuracy:l.coords.accuracy});if(g===generation)onDelivery?.(true)}catch{if(g===generation)onDelivery?.(false)}finally{sending=false}});
+ if(g!==generation){w.remove();return false}locationWatcher=w;return true;
 }
-
-export function stopLocationTracking(): void {
-    locationWatcher?.remove();
-    locationWatcher = null;
-}
+export function stopLocationTracking():void{generation++;locationWatcher?.remove();locationWatcher=null;}
 
 // Haversine distance in meters
 export function getDistanceMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {

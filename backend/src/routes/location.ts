@@ -10,10 +10,11 @@ const router = Router();
 router.post('/update', authenticate, async (req: AuthRequest, res: Response) => {
     const { latitude, longitude, accuracy } = req.body;
     const uid = req.user!.uid;
+    if(typeof latitude !== 'number' || typeof longitude !== 'number' || !Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude)>90 || Math.abs(longitude)>180){res.status(400).json({error:'Invalid GPS coordinates'});return;}
     const locationData = {
         uid,
-        latitude: Number(latitude) || 0,
-        longitude: Number(longitude) || 0,
+        latitude,
+        longitude,
         accuracy: accuracy || 0,
         updatedAt: new Date().toISOString(),
     };

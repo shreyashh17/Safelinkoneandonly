@@ -26,8 +26,9 @@ import java.util.concurrent.*;
 public final class MainActivity extends Activity {
     private static final String API = "https://safelinkoneandonly-sree.onrender.com";
     private static final String WEB = "https://safelink-web-seven.vercel.app/";
-    private static final int BG = 0xff08111f, SURFACE = 0xff122338, LINE = 0xff29445a, WHITE = 0xfff2f8ff,
-        MUTED = 0xffb4c7d9, CYAN = 0xff65ddfb, GREEN = 0xff77e5ac, RED = 0xffff8895, AMBER = 0xffffcd85;
+    private static final int BG = 0xff070913, SURFACE = 0xff0e1322, LINE = 0xff29334b, WHITE = 0xfff8fafc,
+        MUTED = 0xff94a3b8, CYAN = 0xff8ab4ff, GREEN = 0xff10b981, RED = 0xffff7886, AMBER = 0xfff59e0b;
+    private static final int PRIMARY = 0xffb91c32;
     private static final String[] TABS = {"Overview", "SOS", "Reports", "People", "Calls", "Updates"};
     private static final String[] PATHS = {"/api/admin/stats", "/api/admin/alerts", "/api/admin/complaints", "/api/admin/users", "/api/admin/call-logs", "/api/broadcast"};
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -91,9 +92,9 @@ public final class MainActivity extends Activity {
         LinearLayout c=column(); c.setBackground(rounded(SURFACE,LINE,20)); padding(c,17,16); add(parent,c,12); return c;
     }
     private Button button(String title, boolean primary, View.OnClickListener action) {
-        Button b=new Button(this); b.setText(title); b.setAllCaps(false); b.setTextSize(14); b.setTextColor(primary?BG:CYAN);
+        Button b=new Button(this); b.setText(title); b.setAllCaps(false); b.setTextSize(14); b.setTextColor(primary?WHITE:CYAN);
         b.setTypeface(Typeface.DEFAULT,Typeface.BOLD); b.setMinHeight(dp(48)); b.setMinimumHeight(dp(48)); padding(b,13,10);
-        b.setBackground(rounded(primary?CYAN:SURFACE,primary?0:LINE,13)); b.setOnClickListener(action); return b;
+        b.setBackground(rounded(primary?PRIMARY:SURFACE,primary?0:LINE,13)); b.setOnClickListener(action); return b;
     }
     private EditText field(LinearLayout p, String label, String hint, int kind) {
         line(p,label,11,MUTED,true,14);
@@ -118,7 +119,7 @@ public final class MainActivity extends Activity {
         line(c,"SAFELINK  /  COMMAND CENTER",12,CYAN,true,16);
         line(c,"SafeLink Admin",35,WHITE,true,8);
         line(c,"Your network. One command center.",19,MUTED,false,4);
-        line(c,"Monitor demo SOS, review reports and communicate with citizens.",14,MUTED,false,12);
+        line(c,"Review incoming SOS, track shared locations and coordinate citizen reports.",14,MUTED,false,12);
         LinearLayout form=card(c);
         line(form,mode==0?"Administrator sign in":mode==1?"Activate existing account":"Create administrator account",20,WHITE,true,0);
         EditText full=mode==2?field(form,"FULL NAME","Your name",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_WORDS):null;
@@ -156,7 +157,7 @@ public final class MainActivity extends Activity {
         } else add(form,button("Back to administrator sign in",false,v->showLogin(0)),10);
         add(c,button("Check server connection",false,v->checkHealth(feedback,gen)),12);
         add(c,button("Open web admin portal",false,v->openWeb()),8);
-        line(c,"NATIVE ANDROID • VERSION 2.0.0\nDemo only. Not a monitored emergency response service.",12,MUTED,false,22);
+        line(c,"SAFELINK ADMIN • VERSION 2.1.0\nIndependent safety platform. Not connected to official emergency dispatch.",12,MUTED,false,22);
     }
     private void checkHealth(TextView feedback,int gen) {
         if(busy)return; busy=true; feedback.setText("Checking SafeLink server…");
@@ -224,7 +225,11 @@ public final class MainActivity extends Activity {
                 String state=j.optString("status","unknown"); line(c,state.toUpperCase(Locale.ROOT)+"  /  "+j.optString("type","SOS"),12,"active".equals(state)?RED:GREEN,true,0);
                 line(c,j.optString("message","SOS location alert"),18,WHITE,true,9);
                 details(c,"Citizen",j.optString("uid")); details(c,"Time",j.optString("timestamp")); mapButton(c,j);
-                if("active".equals(state))add(c,button("Mark demo SOS resolved",true,v->confirm("Resolve this demo SOS?","This records a status change only; no emergency service is contacted.",()->mutate("/api/sos/"+Uri.encode(j.optString("id"))+"/resolve","PATCH",new JSONObject()))),12);
+                if(!j.optString("acknowledgedAt").isEmpty()&&!"null".equals(j.optString("acknowledgedAt")))details(c,"Acknowledged",j.optString("acknowledgedAt"));
+                if("active".equals(state)){
+                    if(j.optString("acknowledgedAt").isEmpty()||"null".equals(j.optString("acknowledgedAt")))add(c,button("Acknowledge request",true,v->confirm("Acknowledge SOS?","The citizen will see that an administrator reviewed this request.",()->mutate("/api/sos/"+Uri.encode(j.optString("id"))+"/acknowledge","POST",new JSONObject()))),10);
+                    add(c,button("Close request",false,v->confirm("Close this SOS request?","This records a status change only; no emergency service is contacted.",()->mutate("/api/sos/"+Uri.encode(j.optString("id"))+"/resolve","PATCH",new JSONObject()))),10);
+                }
             }else if(tab==2){
                 line(c,j.optString("category","General").toUpperCase(Locale.ROOT)+"  /  "+j.optString("status","open").replace('_',' '),12,AMBER,true,0);
                 line(c,j.optString("text","No report text"),16,WHITE,true,8);details(c,"Citizen",j.optString("uid"));details(c,"Time",j.optString("createdAt"));
@@ -242,29 +247,29 @@ public final class MainActivity extends Activity {
         disclaimer();
     }
     private void overview(JSONObject s){
-        LinearLayout hero=card(body);hero.setBackground(rounded(0xff14384d,0xff36788d,22));
-        line(hero,"ACTIVE DEMO SOS",12,CYAN,true,0);line(hero,s.optString("activeAlerts","—"),56,WHITE,true,2);
+        LinearLayout hero=card(body);hero.setBackground(rounded(0xff281421,0xff673040,22));
+        line(hero,"ACTIVE SOS REQUESTS",12,RED,true,0);line(hero,s.optString("activeAlerts","—"),56,WHITE,true,2);
         line(hero,"Review incoming citizen alerts",15,MUTED,false,0);add(hero,button("Open SOS queue",true,v->selectTab(1)),14);
         String[][] metrics={{"Registered accounts","totalUsers"},{"Total SOS","totalAlerts"},{"Resolved SOS","resolvedAlerts"},{"Reports","totalComplaints"},{"Call attempts","totalCallLogs"},{"Distress reports","distressComplaints"}};
         line(body,"Network snapshot",19,WHITE,true,19);
         for(int i=0;i<metrics.length;i+=2){LinearLayout r=row();for(int k=i;k<Math.min(i+2,metrics.length);k++){LinearLayout tile=column();tile.setBackground(rounded(SURFACE,LINE,16));padding(tile,14,14);line(tile,s.optString(metrics[k][1],"—"),27,WHITE,true,0);line(tile,metrics[k][0],13,MUTED,false,6);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.rightMargin=k==i?dp(8):0;r.addView(tile,p);}add(body,r,10);}
-        line(body,"Quick actions",19,WHITE,true,18);add(body,button("Review citizen reports",false,v->selectTab(2)),10);add(body,button("Send demo announcement",false,v->selectTab(5)),8);add(body,button("Open web dashboard",false,v->openWeb()),8);disclaimer();
+        line(body,"Quick actions",19,WHITE,true,18);add(body,button("Review citizen reports",false,v->selectTab(2)),10);add(body,button("Send announcement",false,v->selectTab(5)),8);add(body,button("Open web dashboard",false,v->openWeb()),8);disclaimer();
     }
     private void updates(JSONArray list){
         LinearLayout form=card(body);line(form,"Publish announcement",20,WHITE,true,0);
         EditText title=field(form,"TITLE","Safety drill update",InputType.TYPE_CLASS_TEXT);
-        EditText msg=field(form,"MESSAGE","Write a demo announcement",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);msg.setMinLines(3);
+        EditText msg=field(form,"MESSAGE","Write an announcement",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);msg.setMinLines(3);
         EditText area=field(form,"AREA","All Areas",InputType.TYPE_CLASS_TEXT);
         line(form,"PRIORITY",11,MUTED,true,14);Spinner severity=new Spinner(this);
         ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"info","warning","critical"});severity.setAdapter(a);add(form,severity,8);
-        add(form,button("Publish demo announcement",true,v->{String t=title.getText().toString().trim(),m=msg.getText().toString().trim();if(t.isEmpty()||m.isEmpty()){toast("Enter a title and message.");return;}try{JSONObject j=new JSONObject().put("title",t).put("message",m).put("area",area.getText().toString().trim()).put("severity",severity.getSelectedItem().toString());confirm("Publish announcement?","Visible to SafeLink citizens; no government or emergency services are contacted.",()->mutate("/api/broadcast","POST",j));}catch(JSONException e){toast("Unable to prepare announcement.");}}),14);
+        add(form,button("Publish announcement",true,v->{String t=title.getText().toString().trim(),m=msg.getText().toString().trim();if(t.isEmpty()||m.isEmpty()){toast("Enter a title and message.");return;}try{JSONObject j=new JSONObject().put("title",t).put("message",m).put("area",area.getText().toString().trim()).put("severity",severity.getSelectedItem().toString());confirm("Publish announcement?","Visible to SafeLink citizens; no government or emergency services are contacted.",()->mutate("/api/broadcast","POST",j));}catch(JSONException e){toast("Unable to prepare announcement.");}}),14);
         line(body,"Recent announcements",19,WHITE,true,18);
         for(int i=0;i<list.length();i++){JSONObject j=list.optJSONObject(i);if(j==null)continue;LinearLayout c=card(body);line(c,j.optString("severity","info").toUpperCase(Locale.ROOT),12,AMBER,true,0);line(c,j.optString("title"),18,WHITE,true,6);line(c,j.optString("message"),14,MUTED,false,8);details(c,"Area",j.optString("area"));details(c,"Time",j.optString("timestamp"));}
         if(list.length()==0)line(body,"No announcements yet.",14,MUTED,false,12);disclaimer();
     }
     private void details(LinearLayout c,String label,String value){if(value!=null&&!value.isEmpty()&&!"null".equals(value))line(c,label+": "+value,12,MUTED,false,8);}
-    private void mapButton(LinearLayout c,JSONObject j){double lat=j.optDouble("latitude",Double.NaN),lng=j.optDouble("longitude",Double.NaN);if(!Double.isFinite(lat)||!Double.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180||(lat==0&&lng==0))return;add(c,button("View reported location",false,v->openUrl("https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lng+"#map=16/"+lat+"/"+lng)),10);}
-    private void disclaimer(){line(body,"DEMO ONLY · Not a monitored emergency service.\nFor a real emergency, use official local services.",12,MUTED,false,24);}
+    private void mapButton(LinearLayout c,JSONObject j){double lat=j.optDouble("latitude",Double.NaN),lng=j.optDouble("longitude",Double.NaN);if(!Double.isFinite(lat)||!Double.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180||(lat==0&&lng==0))return;add(c,button("Open Google Maps",false,v->openUrl("https://www.google.com/maps/search/?api=1&query="+lat+","+lng)),10);add(c,button("Directions to reported location",false,v->openUrl("https://www.google.com/maps/dir/?api=1&destination="+lat+","+lng)),8);}
+    private void disclaimer(){line(body,"SafeLink records requests and administrator actions. No official dispatch is confirmed. For immediate danger call 112.",12,MUTED,false,24);}
     private void report(JSONObject j,String state){try{JSONObject p=new JSONObject().put("status",state);confirm("Update report?","This changes the shared report status.",()->mutate("/api/admin/complaints/"+Uri.encode(j.optString("id"))+"/status","PATCH",p));}catch(JSONException e){toast("Invalid report.");}}
     private void confirm(String title,String description,Runnable action){new AlertDialog.Builder(this).setTitle(title).setMessage(description).setNegativeButton("Cancel",null).setPositiveButton("Confirm",(d,w)->action.run()).show();}
     private void mutate(String path,String method,JSONObject payload){

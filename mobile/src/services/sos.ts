@@ -12,36 +12,14 @@ const EMERGENCY_NUMBERS: Record<SOSType, string> = {
     FIRE: '101',
 };
 
-/**
- * Sends a DEMO alert into SafeLink's own admin portal only.
- * Does not dispatch emergency responders or send a real SMS.
- * Never silently turn a failed demo request into a real emergency SMS.
- */
-export async function triggerSOS(type: SOSType = 'SOS', message = 'SafeLink demo alert'): Promise<string> {
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-
-    let location: { latitude: number; longitude: number } | null = null;
-    try {
-        location = await getCurrentLocation();
-    } catch {
-        throw new Error('Location permission or GPS unavailable. Cannot send a location-based demo alert.');
-    }
-
-    try {
-        const res = await api.post('/api/sos/trigger', { ...location, message, type });
-        if (!res.data?.alertId) throw new Error('Server returned no alert ID');
-        return res.data.alertId;
-    } catch {
-        throw new Error('SafeLink demo alert could not reach the server. No emergency service was contacted.');
-    }
+/** Records a SafeLink request, not an official dispatch. */
+export async function triggerSOS(type:SOSType='SOS',message='Citizen requests assistance'):Promise<string>{
+ await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(()=>{});
+ const location=await Promise.race([getCurrentLocation().catch(()=>null),new Promise<null>(r=>setTimeout(()=>r(null),12000))]);
+ try{const res=await api.post('/api/sos/trigger',{...(location||{}),message,type});if(!res.data?.alertId)throw Error('Missing reference');return res.data.alertId;}
+ catch{throw Error('Delivery not confirmed. Check SOS history before retrying. For urgent help call 112.')}
 }
-
-export function callEmergencyService(type: SOSType): void {
-    // Actual calling is a separate user action, confirmed by the operating system.
-    const number = EMERGENCY_NUMBERS[type];
-    Linking.openURL(`tel:${number}`);
-}
-
+export function callEmergencyService(type:SOSType):void{Linking.openURL('tel:'+EMERGENCY_NUMBERS[type]).catch(()=>{});}
 export async function findNearestEmergencyStation(type: string): Promise<any | null> {
     try {
         const location = await getCurrentLocation();

@@ -1,278 +1,44 @@
-import React, { useEffect, useRef, useState } from 'react';
-import {
-    View, Text, TouchableOpacity, StyleSheet, Alert, Animated,
-    StatusBar, ScrollView, Platform, Vibration, Linking,
-} from 'react-native';
-import { useAuth } from '../context/AuthContext';
-import { triggerSOS, callEmergencyService, findNearestEmergencyStation, SOSType } from '../services/sos';
-import { startLocationTracking, stopLocationTracking } from '../services/location';
+import React,{useState,useCallback,useRef} from 'react';
+import {View,Text,Image,TouchableOpacity,StyleSheet,Alert,StatusBar,ScrollView,ActivityIndicator,Linking,RefreshControl,AppState} from 'react-native';
+import {useFocusEffect} from '@react-navigation/native';
+import {useAuth} from '../context/AuthContext';
+import {triggerSOS,callEmergencyService} from '../services/sos';
+import {startLocationTracking,stopLocationTracking,getCurrentLocation} from '../services/location';
 import api from '../services/api';
-
-const EMERGENCY_SERVICES = [
-    { type: 'POLICE' as SOSType, label: 'Police', emoji: '🚔', color: '#3B82F6' },
-    { type: 'AMBULANCE' as SOSType, label: 'Ambulance', emoji: '🚑', color: '#10B981' },
-    { type: 'FIRE' as SOSType, label: 'Fire', emoji: '🚒', color: '#F59E0B' },
-];
-
-export default function HomeScreen({ navigation }: any) {
-    const { user } = useAuth();
-    const [sosActive, setSosActive] = useState(false);
-    const [sharedUpdates, setSharedUpdates] = useState<Array<{ id: string; title: string; message: string; severity?: string; timestamp?: string }>>([]);
-    const [myAlerts, setMyAlerts] = useState<Array<{ id: string; type?: string; status?: string; timestamp?: string }>>([]);
-    const [syncError, setSyncError] = useState(false);
-    const loadShared = async () => {
-        try {
-            const [updates, alerts] = await Promise.all([
-                api.get('/api/broadcast'),
-                api.get('/api/user/alerts'),
-            ]);
-            setSharedUpdates(Array.isArray(updates.data) ? updates.data.slice(0, 3) : []);
-            setMyAlerts(Array.isArray(alerts.data) ? alerts.data.slice(0, 3) : []);
-            setSyncError(false);
-        } catch { setSyncError(true); }
-    };
-
-    useEffect(() => {
-        loadShared();
-        const timer = setInterval(loadShared, 15000);
-        return () => clearInterval(timer);
-    }, []);
-    const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
-    const pulseAnim = useRef(new Animated.Value(1)).current;
-    const glowAnim = useRef(new Animated.Value(0.4)).current;
-
-    useEffect(() => {
-        startLocationTracking(setLocation);
-        // Idle glow pulse on SOS button
-        Animated.loop(
-            Animated.sequence([
-                Animated.timing(glowAnim, { toValue: 1, duration: 1200, useNativeDriver: true }),
-                Animated.timing(glowAnim, { toValue: 0.4, duration: 1200, useNativeDriver: true }),
-            ])
-        ).start();
-        return () => stopLocationTracking();
-    }, []);
-
-    const handleSOS = async () => {
-        if (sosActive) return;
-        setSosActive(true);
-        Vibration.vibrate([0, 500, 200, 500, 200, 500]);
-        // Animate press
-        Animated.sequence([
-            Animated.timing(pulseAnim, { toValue: 0.88, duration: 120, useNativeDriver: true }),
-            Animated.timing(pulseAnim, { toValue: 1, duration: 120, useNativeDriver: true }),
-        ]).start();
-
-        Alert.alert(
-            '🚨 SEND SOS?',
-            'Demo only: saves an alert and GPS location to the SafeLink admin dashboard. No police, ambulance or emergency service is contacted.',
-            [
-                { text: 'Cancel', style: 'cancel', onPress: () => setSosActive(false) },
-                {
-                    text: 'Send Demo SOS', style: 'destructive',
-                    onPress: async () => {
-                        try {
-                            await triggerSOS('SOS', `EMERGENCY! User ${user?.name} needs help!`);
-                            await loadShared();
-                            Alert.alert('Demo alert saved', 'The SafeLink demo dashboard received the alert. Real emergency services were NOT notified.');
-                        } catch (e: any) {
-                            Alert.alert('Demo alert failed', e.message || 'No alert was sent.');
-                        } finally {
-                            setSosActive(false);
-                        }
-                    },
-                },
-            ]
-        );
-    };
-
-    const handleEmergencyCall = async (type: SOSType, label: string) => {
-        try {
-            const nearest = await findNearestEmergencyStation(type);
-            if (nearest && nearest.name) {
-                Alert.alert(
-                    `Nearest ${label} Station`,
-                    `📍 ${nearest.name}\n📏 ${nearest.formattedDistance || `${(nearest.distance / 1000).toFixed(1)} km`} away\n📞 ${nearest.phone}`,
-                    [
-                        { text: 'Cancel', style: 'cancel' },
-                        { text: `Call (${nearest.phone})`, onPress: () => Linking.openURL(`tel:${nearest.phone}`) },
-                    ]
-                );
-                return;
-            }
-        } catch { }
-        Alert.alert(`Call ${label}?`, `This will call ${label} directly.`, [
-            { text: 'Cancel', style: 'cancel' },
-            { text: `Call ${label}`, onPress: () => callEmergencyService(type) },
-        ]);
-    };
-
-    return (
-        <View style={styles.container}>
-            <StatusBar barStyle="light-content" backgroundColor="#0A0E1A" />
-
-            {/* Header */}
-            <View style={styles.header}>
-                <View>
-                    <Text style={styles.greeting}>Welcome, {user?.name?.split(' ')[0]} 👋</Text>
-                    <Text style={styles.headerSub}>
-                        {location ? `📍 Location active` : '📍 Acquiring location...'}
-                    </Text>
-                </View>
-                <TouchableOpacity style={styles.profileBtn} onPress={() => navigation.navigate('Settings')}>
-                    <Text style={styles.profileIcon}>⚙️</Text>
-                </TouchableOpacity>
-            </View>
-
-            <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-                {/* SOS Button */}
-                <View style={styles.sosContainer}>
-                    <Animated.View style={[styles.sosGlow, { opacity: glowAnim }]} />
-                    <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
-                        <TouchableOpacity style={styles.sosButton} onPress={handleSOS} activeOpacity={0.85}>
-                            <Text style={styles.sosText}>SOS</Text>
-                            <Text style={styles.sosSubText}>Demo Alert</Text>
-                        </TouchableOpacity>
-                    </Animated.View>
-                    <Text style={styles.sosHint}>Test mode only — alerts stay inside SafeLink</Text>
-                </View>
-
-                {/* Emergency Services */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Quick Emergency Call</Text>
-                    <View style={styles.serviceRow}>
-                        {EMERGENCY_SERVICES.map((s) => (
-                            <TouchableOpacity
-                                key={s.type}
-                                style={[styles.serviceCard, { backgroundColor: s.color + '22', borderColor: s.color }]}
-                                onPress={() => handleEmergencyCall(s.type, s.label)}>
-                                <Text style={styles.serviceEmoji}>{s.emoji}</Text>
-                                <Text style={[styles.serviceLabel, { color: s.color }]}>{s.label}</Text>
-                            </TouchableOpacity>
-                        ))}
-                    </View>
-                </View>
-
-                {/* Quick Actions */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Quick Actions</Text>
-                    <View style={styles.actionGrid}>
-                        <TouchableOpacity style={styles.actionCard} onPress={() => navigation.navigate('Complaint')}>
-                            <Text style={styles.actionIcon}>📝</Text>
-                            <Text style={styles.actionLabel}>File Complaint</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.actionCard} onPress={() => navigation.navigate('Event')}>
-                            <Text style={styles.actionIcon}>📍</Text>
-                            <Text style={styles.actionLabel}>Event Mode</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.actionCard} onPress={() => navigation.navigate('Map')}>
-                            <Text style={styles.actionIcon}>🗺️</Text>
-                            <Text style={styles.actionLabel}>My Location</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.actionCard} onPress={() => navigation.navigate('Settings')}>
-                            <Text style={styles.actionIcon}>👤</Text>
-                            <Text style={styles.actionLabel}>Profile</Text>
-                        </TouchableOpacity>
-                    </View>
-                </View>
-
-                {/* Admin-to-citizen updates from the same Render / Supabase system */}
-                <View style={styles.section}>
-                    <View style={styles.sharedHeading}>
-                        <Text style={styles.sectionTitle}>SafeLink Updates</Text>
-                        <TouchableOpacity onPress={loadShared}><Text style={styles.sharedRefresh}>↻ Refresh</Text></TouchableOpacity>
-                    </View>
-                    {sharedUpdates.length === 0 && <Text style={styles.sharedEmpty}>
-                        {syncError ? 'Updates are temporarily unavailable. Pull again when online.' : 'No admin announcements yet.'}
-                    </Text>}
-                    {sharedUpdates.map(update => (
-                        <View key={update.id} style={styles.sharedCard}>
-                            <Text style={styles.sharedTag}>{(update.severity || 'info').toUpperCase()} · DEMO ANNOUNCEMENT</Text>
-                            <Text style={styles.sharedTitle}>{update.title}</Text>
-                            <Text style={styles.sharedBody}>{update.message}</Text>
-                            <Text style={styles.sharedDate}>{update.timestamp ? new Date(update.timestamp).toLocaleString('en-IN') : ''}</Text>
-                        </View>
-                    ))}
-                </View>
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>My Recent SOS Status</Text>
-                    {myAlerts.length === 0 && <Text style={styles.sharedEmpty}>No demo SOS alerts on your account.</Text>}
-                    {myAlerts.map(alert => (
-                        <View key={alert.id} style={styles.statusCard}>
-                            <Text style={styles.statusCardTitle}>{alert.type || 'SOS'} · {alert.status === 'resolved' ? 'Resolved in demo' : 'Active demo alert'}</Text>
-                            <Text style={styles.sharedDate}>{alert.timestamp ? new Date(alert.timestamp).toLocaleString('en-IN') : ''}</Text>
-                        </View>
-                    ))}
-                    <Text style={styles.sharedWarning}>Only demo status. “Resolved” does not mean emergency responders attended.</Text>
-                </View>
-
-                {/* Status Banner */}
-                <View style={styles.statusBanner}>
-                    <Text style={styles.statusDot}>🟢</Text>
-                    <Text style={styles.statusText}>Demo mode: location is shared while this screen is open</Text>
-                </View>
-            </ScrollView>
-        </View>
-    );
+const C={bg:'#070913',surface:'#0E1322',elevated:'#161C30',border:'#29334B',text:'#F8FAFC',muted:'#94A3B8',blue:'#80ADFF',red:'#FF3849',primary:'#1D4ED8'};
+type Item={id:string; title?:string;message?:string;status?:string;type?:string;category?:string;text?:string;severity?:string;timestamp?:string;createdAt?:string;acknowledgedAt?:string};
+const tabs=[['⌂','Home','Home'],['◎','Map','Map'],['▤','Reports','Complaint'],['◇','Safety','Event'],['◉','Profile','Settings']];
+const stateText=(a:Item)=>a.status==='resolved'?'Closed by SafeLink admin':a.acknowledgedAt?'Acknowledged by admin':a.status==='in_progress'?'In review':'Submitted · awaiting review';
+const date=(v?:string)=>v&&!Number.isNaN(Date.parse(v))?new Date(v).toLocaleString('en-IN'):'';
+export default function HomeScreen({navigation}:any){
+ const {user}=useAuth();
+ const [alerts,setAlerts]=useState<Item[]>([]),[reports,setReports]=useState<Item[]>([]),[updates,setUpdates]=useState<Item[]>([]);
+ const [busy,setBusy]=useState(false),[refreshing,setRefreshing]=useState(false),[connection,setConnection]=useState('Connecting…');
+ const [sharing,setSharing]=useState(false),[starting,setStarting]=useState(false),[lastShared,setLastShared]=useState(''),[shareError,setShareError]=useState('');
+ const [position,setPosition]=useState<{latitude:number;longitude:number}|null>(null);
+ const alive=useRef(false),share=useRef(false),loading=useRef(false);
+ const refresh=useCallback(async()=>{if(loading.current)return;loading.current=true;setRefreshing(true);
+ try{const result=await Promise.allSettled([api.get('/api/user/alerts'),api.get('/api/user/complaints'),api.get('/api/broadcast')]);if(!alive.current)return;const setters=[setAlerts,setReports,setUpdates];result.forEach((x,i)=>{if(x.status==='fulfilled'&&Array.isArray(x.value.data))setters[i](x.value.data)});setConnection(result.every(x=>x.status==='fulfilled')?'Synced · '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'Some data unavailable · retry');}finally{loading.current=false;if(alive.current)setRefreshing(false)}
+ },[]);
+ const stop=useCallback(()=>{share.current=false;stopLocationTracking();setSharing(false);setStarting(false)},[]);
+ useFocusEffect(useCallback(()=>{alive.current=true;refresh();const t=setInterval(refresh,15000);const sub=AppState.addEventListener('change',s=>{if(s!=='active')stop();else refresh()});return()=>{alive.current=false;clearInterval(t);sub.remove();stop()}},[refresh,stop]));
+ const begin=()=>{if(starting||share.current)return;Alert.alert('Share your location?','Authorized SafeLink admins receive GPS updates while this screen is open. You can stop sharing; previously shared locations remain in records.',[{text:'Cancel',style:'cancel'},{text:'Start sharing',onPress:async()=>{share.current=true;setStarting(true);setShareError('');try{const ok=await startLocationTracking(p=>{if(alive.current&&share.current)setPosition(p)},delivered=>{if(alive.current&&share.current){if(delivered){setLastShared(new Date().toLocaleTimeString('en-IN'));setShareError('')}else setShareError('GPS upload not confirmed. Check internet.')}});if(!ok||!share.current){stop();if(!ok&&alive.current)setShareError('GPS permission or service unavailable.');return;}setSharing(true)}catch{stop();setShareError('Unable to share GPS.')}finally{if(alive.current)setStarting(false)}}}])};
+ const send=()=>{if(busy)return;Alert.alert('Send SOS to SafeLink?','Your request and available GPS will be sent to the SafeLink admin queue. SafeLink does not dispatch official responders. For immediate danger call 112.',[{text:'Cancel',style:'cancel'},{text:'Call 112',onPress:()=>callEmergencyService('SOS')},{text:'Send SOS',style:'destructive',onPress:async()=>{setBusy(true);try{const id=await triggerSOS('SOS','Citizen requests assistance');Alert.alert('SOS recorded','Reference: '+id+'\nAwait administrator acknowledgement. Official dispatch is not confirmed.');await refresh()}catch(e:any){Alert.alert('Delivery not confirmed',e?.message||'Check internet. For urgent help call 112.')}finally{setBusy(false)}}}])};
+ const nearby=async(q:string)=>{try{const p=position||await getCurrentLocation().catch(()=>null);await Linking.openURL('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+(p?' near '+p.latitude+','+p.longitude:' near me')))}catch{Alert.alert('Maps unavailable','Open Google Maps to find nearby services.')}};
+ const checkin=()=>Alert.alert('Send safety check-in?','Save a check-in to your SafeLink account with current GPS if available.',[{text:'Cancel',style:'cancel'},{text:'Send',onPress:async()=>{try{const p=await getCurrentLocation().catch(()=>null);await api.post('/api/user/checkin',p||{});Alert.alert('Check-in saved','Recorded in SafeLink.')}catch{Alert.alert('Check-in not confirmed','Retry when connected.')}}}]);
+ const button=(label:string,action:()=>void,extra?:any)=><TouchableOpacity accessibilityRole="button" onPress={action} style={[s.button,extra]}><Text style={s.buttonText}>{label}</Text></TouchableOpacity>;
+ const record=(a:Item,report=false)=><View key={a.id} style={s.panel}><Text style={s.tag}>{(report?a.category:a.type)||(report?'REPORT':'SOS')}</Text><Text style={s.cardTitle}>{report?a.text||'Report':stateText(a)}</Text>{report&&<Text style={s.muted}>{stateText(a)}</Text>}<Text style={s.muted}>{date(a.timestamp||a.createdAt)}</Text></View>;
+ return <View style={s.root}><StatusBar barStyle="light-content" backgroundColor={C.bg}/>
+ <View style={s.header}><Image source={require('../../assets/icon.png')} style={s.logo}/><View style={{flex:1}}><Text style={s.brand}>SAFELINK / CITIZEN</Text><Text style={s.muted}>{connection}</Text></View><TouchableOpacity accessibilityRole="button" accessibilityLabel="Profile" onPress={()=>navigation.navigate('Settings')} style={s.avatar}><Text style={s.brand}>{user?.name?.[0]?.toUpperCase()||'U'}</Text></TouchableOpacity></View>
+ <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[C.blue]}/>}>
+ <Text style={s.tag}>YOUR SAFETY SPACE</Text><Text style={s.heading}>Hello, {user?.name?.split(' ')[0]||'Citizen'}.</Text><Text style={s.muted}>Get help, share your position and track your requests.</Text>
+ <View style={s.hero}><Text style={s.tag}>EMERGENCY ASSISTANCE</Text><Text style={s.cardTitle}>Need help?</Text><Text style={s.muted}>Send a request to the SafeLink admin team.</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Send SOS" disabled={busy} onPress={send} style={s.sos}>{busy?<ActivityIndicator color="white" size="large"/>:<><Text style={s.sosTitle}>SOS</Text><Text style={s.buttonText}>Send request</Text></>}</TouchableOpacity>{button('Call 112 · official emergency number',()=>callEmergencyService('SOS'),{backgroundColor:'#B91C32'})}<Text style={s.small}>SafeLink is not connected to official dispatch. For urgent danger, call 112.</Text></View>
+ <Text style={s.section}>Location sharing · {sharing?'ON':'OFF'}</Text><View style={s.panel}><Text style={s.cardTitle}>{sharing?'Sharing with authorized admins':'Private by default'}</Text><Text style={s.muted}>Share GPS only when you choose. Sharing stops when you leave this screen.</Text>{!!lastShared&&<Text style={s.muted}>Last successful upload: {lastShared}</Text>}{!!shareError&&<Text style={{color:'#FFD085'}}>{shareError}</Text>}{button(starting?'Starting GPS…':sharing?'Stop sharing':'Start location sharing',sharing?stop:begin)}{button('View my position on Google Maps',()=>navigation.navigate('Map'),s.secondary)}</View>
+ <Text style={s.section}>Nearby services</Text><View style={s.grid}>{['Police station','Hospital','Fire station'].map(q=><TouchableOpacity accessibilityRole="button" key={q} style={s.tile} onPress={()=>nearby(q)}><Text style={s.cardTitle}>{q}</Text><Text style={s.muted}>Maps ↗</Text></TouchableOpacity>)}</View>
+ <Text style={s.section}>Quick actions</Text><View style={s.grid}>{[['File a report','Complaint'],['Safety zones','Event'],['My profile','Settings']].map(([label,route])=><TouchableOpacity key={route} accessibilityRole="button" style={s.tile} onPress={()=>navigation.navigate(route)}><Text style={s.cardTitle}>{label}</Text><Text style={s.muted}>Open →</Text></TouchableOpacity>)}</View>{button('I’m safe · send check-in',checkin,s.secondary)}
+ <Text style={s.section}>My SOS requests</Text>{alerts.length?alerts.slice(0,5).map(a=>record(a)):<Text style={s.muted}>No requests shown.</Text>}
+ <Text style={s.section}>My reports</Text>{reports.length?reports.slice(0,4).map(a=>record(a,true)):<Text style={s.muted}>No reports shown.</Text>}
+ <Text style={s.section}>SafeLink announcements</Text>{updates.length?updates.slice(0,5).map(a=><View key={a.id} style={s.panel}><Text style={s.tag}>{(a.severity||'info').toUpperCase()}</Text><Text style={s.cardTitle}>{a.title}</Text><Text style={s.muted}>{a.message}</Text><Text style={s.small}>{date(a.timestamp)}</Text></View>):<Text style={s.muted}>No announcements shown.</Text>}
+ </ScrollView><View style={s.nav}>{tabs.map(([icon,label,route])=><TouchableOpacity key={route} accessibilityRole="tab" accessibilityState={{selected:route==='Home'}} onPress={()=>{if(route!=='Home')navigation.navigate(route)}} style={s.navItem}><Text style={[s.navIcon,route==='Home'&&{color:C.blue}]}>{icon}</Text><Text style={[s.navLabel,route==='Home'&&{color:C.blue}]}>{label}</Text></TouchableOpacity>)}</View></View>
 }
-
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#0A0E1A' },
-    header: {
-        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-        paddingHorizontal: 20, paddingTop: Platform.OS === 'ios' ? 60 : 40, paddingBottom: 16,
-        borderBottomWidth: 1, borderBottomColor: '#1A1F35',
-    },
-    greeting: { fontSize: 18, fontWeight: '700', color: '#fff' },
-    headerSub: { fontSize: 12, color: '#10B981', marginTop: 2 },
-    profileBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1A1F35', borderRadius: 20 },
-    profileIcon: { fontSize: 18 },
-    scroll: { flexGrow: 1, padding: 20, paddingBottom: 32 },
-    sosContainer: { alignItems: 'center', marginVertical: 28, position: 'relative' },
-    sosGlow: {
-        position: 'absolute', width: 220, height: 220, borderRadius: 110,
-        backgroundColor: '#FF3B3B', top: -10,
-    },
-    sosButton: {
-        width: 200, height: 200, borderRadius: 100, backgroundColor: '#FF3B3B',
-        alignItems: 'center', justifyContent: 'center',
-        shadowColor: '#FF3B3B', shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 0.9, shadowRadius: 30, elevation: 20,
-        borderWidth: 4, borderColor: '#FF6B6B',
-    },
-    sosText: { fontSize: 42, fontWeight: '900', color: '#fff', letterSpacing: 4 },
-    sosSubText: { fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 4 },
-    sosHint: { color: '#555', fontSize: 13, marginTop: 16, textAlign: 'center' },
-    section: { marginBottom: 24 },
-    sectionTitle: { fontSize: 16, fontWeight: '700', color: '#fff', marginBottom: 12 },
-    serviceRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
-    serviceCard: {
-        flex: 1, alignItems: 'center', paddingVertical: 16, borderRadius: 14, borderWidth: 1.5,
-    },
-    serviceEmoji: { fontSize: 28 },
-    serviceLabel: { fontSize: 12, fontWeight: '700', marginTop: 6 },
-    actionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-    actionCard: {
-        width: '47%', backgroundColor: '#151928', borderRadius: 14, padding: 16,
-        alignItems: 'center', borderWidth: 1, borderColor: '#1E2438',
-    },
-    actionIcon: { fontSize: 28 },
-    actionLabel: { fontSize: 13, color: '#ccc', marginTop: 8, fontWeight: '600', textAlign: 'center' },
-    sharedHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    sharedRefresh: { color: '#60A5FA', fontWeight: '700', fontSize: 12, marginBottom: 12 },
-    sharedEmpty: { color: '#8A9AB4', fontSize: 13, paddingVertical: 12 },
-    sharedCard: { backgroundColor: '#15223C', borderWidth: 1, borderColor: '#334A6A', borderRadius: 13, padding: 15, marginBottom: 10 },
-    sharedTag: { color: '#60A5FA', fontSize: 10, fontWeight: '800', letterSpacing: .5, marginBottom: 7 },
-    sharedTitle: { color: '#fff', fontSize: 15, fontWeight: '800', marginBottom: 6 },
-    sharedBody: { color: '#CED8E9', fontSize: 13, lineHeight: 20 },
-    sharedDate: { color: '#8B9DB8', fontSize: 11, marginTop: 8 },
-    statusCard: { backgroundColor: '#15221C', borderWidth: 1, borderColor: '#295343', borderRadius: 13, padding: 14, marginBottom: 9 },
-    statusCardTitle: { color: '#86EFAC', fontSize: 13, fontWeight: '800' },
-    sharedWarning: { color: '#8B9DB8', fontSize: 11, lineHeight: 18, marginTop: 4 },
-    statusBanner: {
-        flexDirection: 'row', alignItems: 'center', backgroundColor: '#0D2218',
-        borderRadius: 12, padding: 14, borderWidth: 1, borderColor: '#0D4A2A',
-    },
-    statusDot: { fontSize: 14, marginRight: 10 },
-    statusText: { color: '#10B981', fontSize: 13, flex: 1 },
-});
+const s=StyleSheet.create({root:{flex:1,backgroundColor:C.bg},header:{paddingTop:(StatusBar.currentHeight||24)+8,paddingHorizontal:18,paddingBottom:14,flexDirection:'row',alignItems:'center',gap:12,borderBottomWidth:1,borderColor:C.border},logo:{width:42,height:42,borderRadius:12},brand:{fontSize:14,fontWeight:'900',color:C.text,letterSpacing:.5},avatar:{width:44,height:44,borderRadius:15,backgroundColor:C.elevated,alignItems:'center',justifyContent:'center'},content:{padding:18,paddingBottom:30},tag:{fontSize:11,fontWeight:'800',color:C.blue,letterSpacing:1},heading:{fontSize:30,fontWeight:'900',color:C.text,marginVertical:8},muted:{color:C.muted,fontSize:13,lineHeight:20},hero:{backgroundColor:'#241522',borderColor:'#68303B',borderWidth:1,borderRadius:24,padding:18,marginTop:20},sos:{width:154,height:154,borderRadius:77,backgroundColor:'#B91C32',borderWidth:5,borderColor:C.red,alignSelf:'center',justifyContent:'center',alignItems:'center',marginVertical:22,elevation:5},sosTitle:{fontSize:42,fontWeight:'900',color:'#fff'},button:{minHeight:48,backgroundColor:C.primary,borderRadius:13,padding:13,justifyContent:'center',marginTop:12},buttonText:{color:'#fff',fontSize:14,fontWeight:'800',textAlign:'center'},secondary:{backgroundColor:C.elevated,borderWidth:1,borderColor:C.border},small:{fontSize:12,lineHeight:19,color:C.muted,marginTop:10},section:{fontSize:19,fontWeight:'800',color:C.text,marginTop:23,marginBottom:10},panel:{backgroundColor:C.surface,borderColor:C.border,borderWidth:1,borderRadius:18,padding:16,marginBottom:9},cardTitle:{fontSize:16,fontWeight:'800',color:C.text,marginVertical:6},grid:{flexDirection:'row',flexWrap:'wrap',gap:8},tile:{flexGrow:1,flexBasis:'29%',minHeight:100,backgroundColor:C.surface,borderWidth:1,borderColor:C.border,borderRadius:15,padding:12,justifyContent:'center'},nav:{flexDirection:'row',backgroundColor:C.surface,borderTopWidth:1,borderColor:C.border,paddingTop:7,paddingBottom:12},navItem:{flex:1,minHeight:48,alignItems:'center',justifyContent:'center'},navIcon:{fontSize:21,color:C.muted},navLabel:{fontSize:11,fontWeight:'700',color:C.muted,marginTop:3}});

@@ -2,12 +2,12 @@
   "expo": {
     "name": "SafeLink",
     "slug": "safelink",
-    "version": "1.0.1",
+    "version": "1.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "splash": {
       "resizeMode": "contain",
-      "backgroundColor": "#0A0E1A"
+      "backgroundColor": "#070913"
     },
     "ios": {
       "supportsTablet": false,
@@ -19,7 +19,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0A0E1A",
+        "backgroundColor": "#070913",
         "foregroundImage": "./assets/icon.png"
       },
       "package": "com.shreyashborikar.safelink",
@@ -33,18 +33,18 @@
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.SEND_SMS"
       ],
-      "versionCode": 2
+      "versionCode": 3
     },
     "extra": {},
     "plugins": [
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "SafeLink uses GPS while you have the app open to show your location and create demo alerts."
+          "locationWhenInUsePermission": "SafeLink uses your location when you request assistance, open a map or choose to share GPS with authorized administrators."
         }
       ]
     ],
-    "description": "SafeLink portfolio demo — location-based simulated emergency alerts and check-ins. Not an official emergency service.",
+    "description": "SafeLink citizen — assistance requests, consent-based location sharing and safety reports. Not connected to official emergency dispatch.",
     "icon": "./assets/icon.png"
   }
 }

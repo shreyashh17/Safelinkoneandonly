@@ -26,9 +26,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     useEffect(() => {
         (async () => {
-            const stored = await AsyncStorage.getItem('user');
-            if (stored) setUser(JSON.parse(stored));
-            setLoading(false);
+            try {
+                const stored = await AsyncStorage.getItem('user');
+                if (stored) { const parsed=JSON.parse(stored); if(parsed?.uid&&parsed?.token)setUser(parsed); }
+            } catch { await AsyncStorage.multiRemove(['token','user']).catch(()=>{}); }
+            finally { setLoading(false); }
         })();
     }, []);
 

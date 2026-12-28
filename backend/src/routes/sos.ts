@@ -2,89 +2,46 @@ import { Router } from 'express';
 import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth';
 import localStore from '../services/localStore';
 import { broadcast } from '../services/websocket';
-import axios from 'axios';
 
 const router = Router();
-
-/* ── Find nearest police station via OpenStreetMap Overpass API ────────────── */
-async function findNearestPolicePhone(lat: number, lng: number): Promise<string | null> {
-    if (!lat || !lng) return null;
-    try {
-        const query = `[out:json][timeout:8];
-(
-  node[amenity=police](around:8000,${lat},${lng});
-  way[amenity=police](around:8000,${lat},${lng});
-);
-out center 5;`;
-        const resp = await axios.post(
-            'https://overpass-api.de/api/interpreter',
-            `data=${encodeURIComponent(query)}`,
-            { headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, timeout: 10000 }
-        );
-        const elements = resp.data?.elements || [];
-        if (elements.length === 0) return null;
-        // Pick first result that has a phone number
-        for (const el of elements) {
-            const tags = el.tags || {};
-            const phone = tags.phone || tags['contact:phone'] || tags['contact:mobile'];
-            if (phone) return phone.replace(/\s+/g, '');
-        }
-        return null;
-    } catch {
-        return null;
-    }
-}
 
 /* ── SOS Trigger ─────────────────────────────────────────────────────────── */
 router.post('/trigger', authenticate, async (req: AuthRequest, res) => {
     const { latitude, longitude, message = 'SOS triggered', type = 'SOS' } = req.body;
+    if (typeof message !== 'string' || message.length > 2000 || !['SOS','POLICE','AMBULANCE','FIRE'].includes(type)) { res.status(400).json({error:'Invalid SOS request'}); return; }
+    const hasLocation = latitude !== undefined && longitude !== undefined && latitude !== null && longitude !== null;
+    if (hasLocation && (typeof latitude !== 'number' || typeof longitude !== 'number' || !Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude)>90 || Math.abs(longitude)>180)) {res.status(400).json({error:'Invalid GPS coordinates'});return;}
     const uid = req.user!.uid;
     const alertId = localStore.newId();
 
     const alert = {
-        id: alertId, uid, type, message, latitude, longitude,
+        id: alertId, uid, type, message, latitude:hasLocation?latitude:null, longitude:hasLocation?longitude:null,
         status: 'active', timestamp: new Date().toISOString(),
     };
 
     await localStore.set('alerts', alertId, alert);
     broadcast('SOS_ALERT', alert);
 
-    // SMS to admin emergency number
-    let smsSent = false;
-    try {
-        const { sendEmergencySMS } = await import('../services/twilio');
-        await sendEmergencySMS(uid, latitude, longitude, message);
-        smsSent = true;
-    } catch { smsSent = false; }
-
-    // ── Also SMS nearest police station (if Twilio configured + phone found) ──
-    let policeSmsResult: 'sent' | 'no_phone' | 'unavailable' = 'unavailable';
-    try {
-        const { sendSMSAlert } = await import('../services/twilio');
-        const nearestPhone = await findNearestPolicePhone(latitude, longitude);
-        if (nearestPhone) {
-            const mapsLink = `https://maps.google.com/?q=${latitude},${longitude}`;
-            const body = `🚨 SAFELINK EMERGENCY ALERT 🚨\nUser in distress at your location.\nMessage: ${message}\nGPS: ${mapsLink}\nPlease dispatch immediately.`;
-            await sendSMSAlert(nearestPhone, body);
-            policeSmsResult = 'sent';
-            // Log that we contacted a station
-            await localStore.set('police_notifications', localStore.newId(), {
-                alertId, policePhone: nearestPhone, latitude, longitude,
-                timestamp: new Date().toISOString(),
-            });
-        } else {
-            policeSmsResult = 'no_phone';
-        }
-    } catch { policeSmsResult = 'unavailable'; }
-
-    res.status(201).json({ success: true, alertId, alert, smsSent, policeSmsResult });
+    // Confirm the durable SafeLink record, not an official dispatch.
+    // Never automatically send a dispatch request to unverified station numbers.
+    res.status(201).json({ success: true, alertId, alert, smsSent:false, policeSmsResult:'unavailable' });
+});
+router.post('/:alertId/acknowledge', authenticate, requireAdmin, async (req: AuthRequest, res) => {
+    const id=String(req.params.alertId);
+    const alert=localStore.get<any>('alerts',id);
+    if(!alert){res.status(404).json({error:'Alert not found'});return;}
+    if(alert.status!=='active'){res.status(409).json({error:'Alert already closed'});return;}
+    const acknowledgedAt=alert.acknowledgedAt || new Date().toISOString();
+    if(!alert.acknowledgedAt)await localStore.update('alerts',id,{acknowledgedAt,acknowledgedBy:req.user!.uid});
+    broadcast('ALERT_ACKNOWLEDGED',{alertId:id,acknowledgedAt});
+    res.json({success:true,acknowledgedAt});
 });
 
 /* ── Resolve Alert ─────────────────────────────────────────────────────────── */
 router.patch('/:alertId/resolve', authenticate, requireAdmin, async (req: AuthRequest, res) => {
     const id = String(req.params['alertId']);
     if (!localStore.get('alerts', id)) { res.status(404).json({ error: 'Alert not found' }); return; }
-    await localStore.update('alerts', id, { status: 'resolved' });
+    await localStore.update('alerts', id, { status: 'resolved', resolvedAt:new Date().toISOString(), resolvedBy:req.user!.uid });
     broadcast('ALERT_RESOLVED', { alertId: id });
     res.json({ success: true });
 });
