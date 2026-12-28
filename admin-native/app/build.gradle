@@ -8,9 +8,14 @@ android {
         targetSdk 34
         versionCode 7
         versionName '2.2.0'
+        manifestPlaceholders = [mapsKey: System.getenv('GOOGLE_MAPS_ANDROID_KEY') ?: '']
+        buildConfigField 'boolean', 'MAPS_ENABLED', System.getenv('GOOGLE_MAPS_ANDROID_KEY') ? 'true' : 'false'
     }
+    buildFeatures { buildConfig true }
     buildTypes {
         release { minifyEnabled false; signingConfig signingConfigs.debug }
     }
-    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    compileOptions { coreLibraryDesugaringEnabled true; sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
+
+dependencies { implementation 'com.google.android.gms:play-services-maps:19.2.0'; coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5' }
