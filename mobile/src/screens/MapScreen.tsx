@@ -1,11 +1,13 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, Linking, Alert, AppState, StatusBar, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, Platform, Linking, Alert, AppState, StatusBar, Image } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { getCurrentLocation, getDistanceMeters, startLocationTracking, stopLocationTracking } from '../services/location';
 import api from '../services/api';
+import MapView, { Marker, Circle, PROVIDER_GOOGLE } from 'react-native-maps';
 
 type Coordinates = {latitude:number;longitude:number};
 type Zone = Coordinates & {id:string;name:string;radius:number};
+const mapsEnabled=Platform.OS==='android'&&process.env.EXPO_PUBLIC_MAPS_ENABLED==='true';
 const C={bg:'#070913',surface:'#0E1322',border:'#29334B',white:'#F8FAFC',muted:'#94A3B8',blue:'#80ADFF',primary:'#1D4ED8',green:'#6EE7B7'};
 const valid=(p:Coordinates)=>Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&Math.abs(p.latitude)<=90&&Math.abs(p.longitude)<=180;
 const gps=()=>Promise.race([getCurrentLocation(),new Promise<never>((_,reject)=>setTimeout(()=>reject(new Error('GPS timed out')),15000))]);
