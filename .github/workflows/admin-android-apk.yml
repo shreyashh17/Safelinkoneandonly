@@ -64,8 +64,8 @@ jobs:
           working-directory: admin-mobile
           script: |
             set -eu
-            APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)
-            test -n "$APK"
+            APK="$GITHUB_WORKSPACE/admin-mobile/android/app/build/outputs/apk/release/app-release.apk"
+            if [ ! -f "$APK" ]; then echo "APK missing at $APK"; find "$GITHUB_WORKSPACE/admin-mobile/android/app/build/outputs" -type f || true; exit 1; fi
             adb install -r "$APK"
             adb shell am force-stop com.shreyashborikar.safelink.admin || true
             adb logcat -c
