@@ -63,22 +63,12 @@ jobs:
           disable-animations: true
           working-directory: admin-mobile
           script: |
-            set -eu
-            APK="$GITHUB_WORKSPACE/admin-mobile/android/app/build/outputs/apk/release/app-release.apk"
-            if [ ! -f "$APK" ]; then echo "APK missing at $APK"; find "$GITHUB_WORKSPACE/admin-mobile/android/app/build/outputs" -type f || true; exit 1; fi
-            adb install -r "$APK"
-            adb shell am force-stop com.shreyashborikar.safelink.admin || true
+            adb install -r "$GITHUB_WORKSPACE/admin-mobile/android/app/build/outputs/apk/release/app-release.apk"
+            adb shell am force-stop com.shreyashborikar.safelink.admin
             adb logcat -c
             adb shell monkey -p com.shreyashborikar.safelink.admin -c android.intent.category.LAUNCHER 1
             sleep 22
-            echo "=== Activity ==="
-            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' || true
-            echo "=== App PID ==="
-            adb shell pidof com.shreyashborikar.safelink.admin || true
-            echo "=== Runtime crashes / ReactNativeJS ==="
+            adb logcat -d -b crash
             adb logcat -d -v time | grep -E 'FATAL EXCEPTION|ReactNativeJS|AndroidRuntime|ExpoModulesCore|JavaScriptException' | tail -110 || true
-            if ! adb shell pidof com.shreyashborikar.safelink.admin >/dev/null; then
-              echo "ADMIN APP CRASHED OR EXITED AFTER LAUNCH"
-              exit 1
-            fi
-            echo "ADMIN APP LAUNCH HEALTHY"
+            adb shell pidof com.shreyashborikar.safelink.admin
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep com.shreyashborikar.safelink.admin
