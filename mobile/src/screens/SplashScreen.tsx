@@ -32,7 +32,7 @@ export default function SplashScreen({ navigation }: any) {
             </Animated.View>
             <Animated.Text style={[styles.appName, { opacity: textOpacity }]}>SafeLink</Animated.Text>
             <Animated.Text style={[styles.tagline, { opacity: taglineOpacity }]}>
-                Location · Alerts · Safety{'\n'}Connected safety requests
+                Location · Alerts · Safety{'\n'}Your connected safety space
             </Animated.Text>
             <View style={styles.footer}>
                 <View style={styles.dot} /><View style={[styles.dot, styles.dotActive]} /><View style={styles.dot} />
@@ -50,12 +50,12 @@ const styles = StyleSheet.create({
     },
     shieldInner: {
         width: 100, height: 100, borderRadius: 50, backgroundColor: '#3B82F633',
-        alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#3B82F6',
+        alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#477DFF',
     },
     shieldIcon: { fontSize: 48 },
-    appName: { fontSize: 42, fontWeight: '900', color: '#3B82F6', letterSpacing: 4, marginBottom: 12 },
-    tagline: { fontSize: 14, color: '#888', textAlign: 'center', lineHeight: 22 },
+    appName: { fontSize: 42, fontWeight: '900', color: '#80ADFF', letterSpacing: 4, marginBottom: 12 },
+    tagline: { fontSize: 14, color: '#A8B4C9', textAlign: 'center', lineHeight: 22 },
     footer: { position: 'absolute', bottom: 60, flexDirection: 'row', gap: 8 },
     dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#333' },
-    dotActive: { backgroundColor: '#3B82F6', width: 24 },
+    dotActive: { backgroundColor: '#1D4ED8', width: 24 },
 });

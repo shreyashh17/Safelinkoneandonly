@@ -62,8 +62,8 @@ export default function LoginScreen({ navigation }: any) {
                 {/* Logo */}
                 <View style={styles.logoContainer}>
                     <Image source={require("../../assets/icon.png")} style={{width:84,height:84,borderRadius:22}}/>
-                    <Text style={styles.appName}>SafeLink</Text>
-                    <Text style={styles.tagline}>Your connected safety space</Text>
+                    <Text style={styles.brandLabel}>SAFELINK / CITIZEN</Text><Text style={styles.appName}>Safety starts here.</Text>
+                    <Text style={styles.tagline}>Request help. Share location by choice. Stay connected.</Text>
                 </View>
 
                 <View style={styles.card}>
@@ -160,33 +160,34 @@ export default function LoginScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
+    brandLabel:{color:'#80ADFF',fontWeight:'800',fontSize:11,letterSpacing:2,marginTop:16},
     container: { flex: 1, backgroundColor: '#070913' },
     scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
     logoContainer: { alignItems: 'center', marginBottom: 28 },
     logoIcon: { fontSize: 58 },
-    appName: { fontSize: 36, fontWeight: '800', color: '#3B82F6', letterSpacing: 2 },
-    tagline: { fontSize: 14, color: '#888', marginTop: 4 },
+    appName: { fontSize: 30, fontWeight: '900', color: '#F8FAFC', letterSpacing: -.5, marginTop:8,textAlign:'center' },
+    tagline: { fontSize: 14, color: '#A8B4C9', marginTop: 8,textAlign:'center',lineHeight:21 },
     card: {
-        backgroundColor: '#0E1322',
+        backgroundColor: '#111827',
         borderRadius: 20,
         padding: 24,
         borderWidth: 1,
-        borderColor: '#252c43',
+        borderColor: '#2B3852',
         shadowColor: '#000',
         shadowOpacity: 0.4,
         shadowRadius: 20,
     },
     title: { fontSize: 22, fontWeight: '800', color: '#fff', marginBottom: 4 },
-    subtitle: { fontSize: 13, color: '#888', marginBottom: 20 },
+    subtitle: { fontSize: 13, color: '#A8B4C9', marginBottom: 20 },
     input: {
-        backgroundColor: '#161C30',
+        backgroundColor: '#192338',
         borderRadius: 12,
         padding: 14,
         color: '#fff',
         fontSize: 15,
         marginBottom: 14,
         borderWidth: 1,
-        borderColor: '#2A3050',
+        borderColor: '#2B3852',
     },
     passwordWrapper: {
         position: 'relative',
@@ -205,13 +206,13 @@ const styles = StyleSheet.create({
         fontSize: 18,
     },
     button: {
-        backgroundColor: '#3B82F6',
+        backgroundColor: '#1D4ED8',
         borderRadius: 12,
         padding: 16,
         alignItems: 'center',
         marginTop: 6,
     },
     buttonText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-    switchText: { textAlign: 'center', color: '#888', marginTop: 18, fontSize: 14 },
-    switchLink: { color: '#3B82F6', fontWeight: '700' },
+    switchText: { textAlign: 'center', color: '#A8B4C9', marginTop: 18, fontSize: 14 },
+    switchLink: { color: '#80ADFF', fontWeight: '700' },
 });

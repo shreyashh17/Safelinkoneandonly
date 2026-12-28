@@ -26,9 +26,9 @@ import java.util.concurrent.*;
 public final class MainActivity extends Activity {
     private static final String API = "https://safelinkoneandonly-sree.onrender.com";
     private static final String WEB = "https://safelink-web-seven.vercel.app/";
-    private static final int BG = 0xff070913, SURFACE = 0xff0e1322, LINE = 0xff29334b, WHITE = 0xfff8fafc,
+    private static final int BG = 0xff070913, SURFACE = 0xff111827, LINE = 0xff2b3852, WHITE = 0xfff8fafc,
         MUTED = 0xff94a3b8, CYAN = 0xff8ab4ff, GREEN = 0xff10b981, RED = 0xffff7886, AMBER = 0xfff59e0b;
-    private static final int PRIMARY = 0xffb91c32;
+    private static final int PRIMARY = 0xff1d4ed8;
     private static final String[] TABS = {"Overview", "SOS", "Reports", "People", "Calls", "Updates", "Locations"};
     private static final String[] PATHS = {"/api/admin/stats", "/api/admin/alerts", "/api/admin/complaints", "/api/admin/users", "/api/admin/call-logs", "/api/broadcast", "/api/admin/locations"};
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -94,7 +94,7 @@ public final class MainActivity extends Activity {
     private Button button(String title, boolean primary, View.OnClickListener action) {
         Button b=new Button(this); b.setText(title); b.setAllCaps(false); b.setTextSize(14); b.setTextColor(primary?WHITE:CYAN);
         b.setTypeface(Typeface.DEFAULT,Typeface.BOLD); b.setMinHeight(dp(48)); b.setMinimumHeight(dp(48)); padding(b,13,10);
-        b.setBackground(rounded(primary?PRIMARY:SURFACE,primary?0:LINE,13)); b.setOnClickListener(action); return b;
+        int fill=primary?PRIMARY:SURFACE; b.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x22ffffff),rounded(fill,primary?0:LINE,15),null)); b.setOnClickListener(action); return b;
     }
     private EditText field(LinearLayout p, String label, String hint, int kind) {
         line(p,label,11,MUTED,true,14);
@@ -118,7 +118,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams icon=new LinearLayout.LayoutParams(dp(76),dp(76)); c.addView(logo,icon);
         line(c,"SAFELINK  /  COMMAND CENTER",12,CYAN,true,16);
         line(c,"SafeLink Admin",35,WHITE,true,8);
-        line(c,"Your network. One command center.",19,MUTED,false,4);
+        line(c,"Every request matters.",22,WHITE,true,6);
         line(c,"Review incoming SOS, track shared locations and coordinate citizen reports.",14,MUTED,false,12);
         LinearLayout form=card(c);
         line(form,mode==0?"Administrator sign in":mode==1?"Activate existing account":"Create administrator account",20,WHITE,true,0);
@@ -157,7 +157,7 @@ public final class MainActivity extends Activity {
         } else add(form,button("Back to administrator sign in",false,v->showLogin(0)),10);
         add(c,button("Check server connection",false,v->checkHealth(feedback,gen)),12);
         add(c,button("Open web admin portal",false,v->openWeb()),8);
-        line(c,"SAFELINK ADMIN • VERSION 2.2.0\nIndependent safety platform. Not connected to official emergency dispatch.",12,MUTED,false,22);
+        line(c,"SAFELINK ADMIN • VERSION 2.3.0\nIndependent safety platform. Not connected to official emergency dispatch.",12,MUTED,false,22);
     }
     private void checkHealth(TextView feedback,int gen) {
         if(busy)return; busy=true; feedback.setText("Checking SafeLink server…");
@@ -173,13 +173,13 @@ public final class MainActivity extends Activity {
         base();
         LinearLayout header=row(); padding(header,16,12);
         ImageView emblem=new ImageView(this); emblem.setImageResource(R.drawable.safelink_logo); emblem.setContentDescription("SafeLink logo"); LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(dp(42),dp(42)); ep.rightMargin=dp(12); header.addView(emblem,ep);
-        LinearLayout brand=column(); line(brand,"SAFELINK / ADMIN",11,CYAN,true,0); line(brand,"Command center",20,WHITE,true,3);
+        LinearLayout brand=column(); line(brand,"SAFELINK / ADMIN",11,CYAN,true,0); line(brand,"Operations desk",20,WHITE,true,3);
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
         header.addView(button("Exit",false,v->confirm("Sign out?","Your session is held only in memory.",()->showLogin(0))),new LinearLayout.LayoutParams(dp(72),dp(45))); add(root,header,0);
         LinearLayout inner=column(); padding(inner,16,12);
         pageTitle=text("Overview",28,WHITE,true); add(inner,pageTitle,0);
         status=text("Connecting to shared SafeLink API…",12,MUTED,false); add(inner,status,6);
-        add(inner,button("Refresh data",false,v->reload(true)),10);
+        LinearLayout sync=row(); sync.setBackground(rounded(SURFACE,LINE,14)); padding(sync,12,4); TextView syncLabel=text("Shared backend",12,CYAN,true); sync.addView(syncLabel,new LinearLayout.LayoutParams(0,-2,1)); sync.addView(button("Refresh",false,v->reload(true)),new LinearLayout.LayoutParams(dp(100),dp(48))); add(inner,sync,10);
         search=field(inner,"FILTER THIS SECTION","Search records",InputType.TYPE_CLASS_TEXT);
         search.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence s,int st,int c,int a){}
@@ -193,7 +193,7 @@ public final class MainActivity extends Activity {
     private void selectTab(int index) {
         generation++; busy=false; tab=index; filter=""; lastData=null; lastLocations=new JSONArray(); search.setText(""); search.setVisibility(index==0||index==5?View.GONE:View.VISIBLE);
         pageTitle.setText(TABS[index]); nav.removeAllViews();
-        for(int i=0;i<TABS.length;i+=4){LinearLayout strip=row(); for(int j=i;j<Math.min(i+4,TABS.length);j++){final int n=j; Button b=button(TABS[j],j==index,v->selectTab(n)); b.setTextSize(12); padding(b,4,6); b.setContentDescription(TABS[j]+(j==index?", selected":"")); LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(48),1);p.rightMargin=dp(4);strip.addView(b,p);}add(nav,strip,3);}
+        int[][] sections={{0,1,6,2},{3,4,5}}; for(int[] section:sections){LinearLayout strip=row(); for(int j:section){final int n=j; Button b=button(TABS[j],j==index,v->selectTab(n)); b.setTextSize(12); padding(b,4,6); b.setContentDescription(TABS[j]+(j==index?", selected":"")); LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(48),1);p.rightMargin=dp(4);strip.addView(b,p);}add(nav,strip,3);}
         body.removeAllViews(); line(body,"Loading secure admin data…",14,MUTED,false,14); reload(true);
     }
     private void reload(boolean manual) {
@@ -216,7 +216,7 @@ public final class MainActivity extends Activity {
         if(lastData==null||body==null)return; body.removeAllViews();
         if(tab==0){overview((JSONObject)lastData);return;}
         if(tab==5){updates((JSONArray)lastData);return;}
-        JSONArray list=(JSONArray)lastData; if(tab==6){renderLocations(list);return;} int shown=0;
+        JSONArray list=(JSONArray)lastData; if(tab==6){renderLocations(list);return;} int shown=0; if(tab==1){ArrayList<JSONObject> queue=new ArrayList<>();for(int i=0;i<list.length();i++){JSONObject item=list.optJSONObject(i);if(item!=null)queue.add(item);}queue.sort((a,b)->{int ar="active".equals(a.optString("status"))?0:1,br="active".equals(b.optString("status"))?0:1;if(ar!=br)return Integer.compare(ar,br);return b.optString("timestamp").compareTo(a.optString("timestamp"));});list=new JSONArray();for(JSONObject item:queue)list.put(item);line(body,"PRIORITY QUEUE • ACTIVE FIRST",11,RED,true,10);line(body,"Review each request before closing it.",13,MUTED,false,6);}
         for(int i=0;i<list.length();i++){
             JSONObject j=list.optJSONObject(i);if(j==null)continue;
             if(!filter.isEmpty()&&!j.toString().toLowerCase(Locale.ROOT).contains(filter))continue;
@@ -250,15 +250,15 @@ public final class MainActivity extends Activity {
     private void overview(JSONObject s){
         LinearLayout hero=card(body);hero.setBackground(rounded(0xff281421,0xff673040,22));
         line(hero,"ACTIVE SOS REQUESTS",12,RED,true,0);line(hero,s.optString("activeAlerts","—"),56,WHITE,true,2);
-        line(hero,"Review incoming citizen alerts",15,MUTED,false,0);add(hero,button("Open SOS queue",true,v->selectTab(1)),14);
+        line(hero,"Review incoming citizen alerts",15,MUTED,false,0);Button queueButton=button("Open SOS queue",true,v->selectTab(1));queueButton.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x22ffffff),rounded(0xffb91c32,0,15),null));add(hero,queueButton,14);
         String[][] metrics={{"Registered accounts","totalUsers"},{"Total SOS","totalAlerts"},{"Resolved SOS","resolvedAlerts"},{"Reports","totalComplaints"},{"Call attempts","totalCallLogs"},{"Distress reports","distressComplaints"}};
-        line(body,"Network snapshot",19,WHITE,true,19);
+        line(body,"OPERATIONS / NETWORK",11,CYAN,true,19);line(body,"Network snapshot",23,WHITE,true,5);
         for(int i=0;i<metrics.length;i+=2){LinearLayout r=row();for(int k=i;k<Math.min(i+2,metrics.length);k++){LinearLayout tile=column();tile.setBackground(rounded(SURFACE,LINE,16));padding(tile,14,14);line(tile,s.optString(metrics[k][1],"—"),27,WHITE,true,0);line(tile,metrics[k][0],13,MUTED,false,6);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.rightMargin=k==i?dp(8):0;r.addView(tile,p);}add(body,r,10);}
-        line(body,"Quick actions",19,WHITE,true,18);add(body,button("Open citizen locations",false,v->selectTab(6)),10);add(body,button("Review citizen reports",false,v->selectTab(2)),10);add(body,button("Send announcement",false,v->selectTab(5)),8);add(body,button("Open web dashboard",false,v->openWeb()),8);disclaimer();
+        line(body,"Quick actions",21,WHITE,true,18);LinearLayout actions=row();Button locations=button("Locations",false,v->selectTab(6));Button reports=button("Reports",false,v->selectTab(2));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(64),1);lp.rightMargin=dp(8);actions.addView(locations,lp);actions.addView(reports,new LinearLayout.LayoutParams(0,dp(64),1));add(body,actions,10);add(body,button("Send announcement",false,v->selectTab(5)),8);add(body,button("Open web dashboard",false,v->openWeb()),8);disclaimer();
     }
     private void renderLocations(JSONArray list){
         LinearLayout intro=card(body);
-        line(intro,"LAST SHARED GPS POSITIONS",12,CYAN,true,0);
+        line(intro,"LOCATION / PRIVACY",12,CYAN,true,0);
         line(intro,"Location center",22,WHITE,true,6);
         line(intro,"Records refresh every 15 seconds while this screen is open. A saved position does not prove that sharing is still active.",13,MUTED,false,8);
         ArrayList<JSONObject> records=new ArrayList<>();

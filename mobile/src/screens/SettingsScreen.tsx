@@ -25,14 +25,14 @@ export default function SettingsScreen({ navigation }: any) {
         <ScrollView style={styles.container} contentContainerStyle={{paddingBottom:40}}>
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => navigation.goBack()}><Text style={styles.back}>← Back</Text></TouchableOpacity>
-                <Text style={styles.headerTitle}>Settings</Text>
+                <Text style={styles.headerTitle}>Your profile</Text>
                 <View style={{ width: 60 }} />
             </View>
 
             {/* Profile Card */}
             <View style={styles.profileCard}>
                 <View style={styles.avatar}><Text style={styles.avatarText}>{user?.name?.[0]?.toUpperCase() || '?'}</Text></View>
-                <View>
+                <View style={{flex:1}}>
                     <Text style={styles.profileName}>{user?.name}</Text>
                     <Text style={styles.profileEmail}>{user?.email}</Text>
                     <View style={styles.badge}><Text style={styles.badgeText}>{user?.role?.toUpperCase()}</Text></View>
@@ -51,7 +51,7 @@ export default function SettingsScreen({ navigation }: any) {
             </View>
 
             <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-                <Text style={styles.logoutText}>🚪 Logout</Text>
+                <Text style={styles.logoutText}>Sign out</Text>
             </TouchableOpacity>
         </ScrollView>
     );
@@ -60,21 +60,21 @@ export default function SettingsScreen({ navigation }: any) {
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: '#070913', padding: 20 },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: Platform.OS === 'ios' ? 40 : 20, marginBottom: 24 },
-    back: { color: '#3B82F6', fontSize: 16, fontWeight: '600' },
+    back: { color: '#80ADFF', fontSize: 16, fontWeight: '600' },
     headerTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
-    profileCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#0E1322', borderRadius: 16, padding: 20, marginBottom: 20, gap: 16, borderWidth: 1, borderColor: '#161C30' },
-    avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#3B82F6', alignItems: 'center', justifyContent: 'center' },
+    profileCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#111827', borderRadius: 20, padding: 20, marginBottom: 20, gap: 16, borderWidth: 1, borderColor: '#192338' },
+    avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#1D4ED8', alignItems: 'center', justifyContent: 'center' },
     avatarText: { color: '#fff', fontSize: 24, fontWeight: '800' },
     profileName: { color: '#fff', fontWeight: '700', fontSize: 17 },
     profileEmail: { color: '#94A3B8', fontSize: 13, marginTop: 2 },
     badge: { backgroundColor: '#3B82F622', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, marginTop: 6, alignSelf: 'flex-start', borderWidth: 1, borderColor: '#3B82F655' },
-    badgeText: { color: '#3B82F6', fontSize: 10, fontWeight: '700', letterSpacing: 1 },
-    menuCard: { backgroundColor: '#0E1322', borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: '#161C30', marginBottom: 20 },
+    badgeText: { color: '#80ADFF', fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+    menuCard: { backgroundColor: '#111827', borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: '#192338', marginBottom: 20 },
     menuItem: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 14 },
-    menuDivider: { borderBottomWidth: 1, borderBottomColor: '#161C30' },
+    menuDivider: { borderBottomWidth: 1, borderBottomColor: '#192338' },
     menuIcon: { fontSize: 20 },
     menuLabel: { flex: 1, color: '#ddd', fontSize: 15 },
-    menuChevron: { color: '#555', fontSize: 18 },
+    menuChevron: { color: '#A8B4C9', fontSize: 18 },
     logoutBtn: { backgroundColor: '#3B82F622', borderRadius: 14, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: '#3B82F655' },
-    logoutText: { color: '#3B82F6', fontWeight: '700', fontSize: 16 },
+    logoutText: { color: '#80ADFF', fontWeight: '700', fontSize: 16 },
 });

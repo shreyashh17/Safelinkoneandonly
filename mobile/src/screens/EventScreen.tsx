@@ -85,7 +85,7 @@ export default function EventScreen({ navigation }: any) {
                         return (
                             <View style={[styles.zoneCard, inside && styles.zoneCardActive]}>
                                 <View style={styles.zoneRow}>
-                                    <View style={[styles.zoneDot, { backgroundColor: inside ? '#10B981' : '#555' }]} />
+                                    <View style={[styles.zoneDot, { backgroundColor: inside ? '#10B981' : '#A8B4C9' }]} />
                                     <View style={{ flex: 1 }}>
                                         <Text style={styles.zoneName}>{zone.name}</Text>
                                         <Text style={styles.zoneSub}>
@@ -108,22 +108,22 @@ export default function EventScreen({ navigation }: any) {
 
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: '#070913' },
-    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingTop: Platform.OS === 'ios' ? 60 : 40, borderBottomWidth: 1, borderBottomColor: '#1A1F35' },
-    back: { color: '#3B82F6', fontSize: 16, fontWeight: '600' },
+    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingTop: Platform.OS === 'ios' ? 60 : 40, borderBottomWidth: 1, borderBottomColor: '#2B3852' },
+    back: { color: '#80ADFF', fontSize: 16, fontWeight: '600' },
     headerTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
-    refresh: { color: '#3B82F6', fontSize: 20, fontWeight: '700' },
-    banner: { flexDirection: 'row', alignItems: 'center', margin: 16, backgroundColor: '#0E1322', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#161C30', gap: 12 },
+    refresh: { color: '#80ADFF', fontSize: 20, fontWeight: '700' },
+    banner: { flexDirection: 'row', alignItems: 'center', margin: 16, backgroundColor: '#111827', borderRadius: 20, padding: 16, borderWidth: 1, borderColor: '#192338', gap: 12 },
     bannerIcon: { fontSize: 32 },
     bannerTitle: { color: '#fff', fontWeight: '700', fontSize: 15 },
-    bannerSub: { color: '#888', fontSize: 12, marginTop: 4 },
-    zoneCard: { backgroundColor: '#0E1322', borderRadius: 14, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#161C30' },
+    bannerSub: { color: '#A8B4C9', fontSize: 12, marginTop: 4 },
+    zoneCard: { backgroundColor: '#111827', borderRadius: 20, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#192338' },
     zoneCardActive: { borderColor: '#10B981', backgroundColor: '#0D2218' },
     zoneRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     zoneDot: { width: 10, height: 10, borderRadius: 5 },
     zoneName: { color: '#fff', fontWeight: '700', fontSize: 15 },
-    zoneSub: { color: '#888', fontSize: 12, marginTop: 4 },
-    contactBtn: { backgroundColor: '#161C30', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
-    contactBtnActive: { backgroundColor: '#3B82F6' },
+    zoneSub: { color: '#A8B4C9', fontSize: 12, marginTop: 4 },
+    contactBtn: { backgroundColor: '#192338', paddingHorizontal: 12, paddingVertical: 14, borderRadius: 12 },
+    contactBtnActive: { backgroundColor: '#1D4ED8' },
     contactBtnText: { color: '#fff', fontWeight: '600', fontSize: 12 },
-    empty: { color: '#555', textAlign: 'center', marginTop: 40, fontSize: 15 },
+    empty: { color: '#A8B4C9', textAlign: 'center', marginTop: 40, fontSize: 15 },
 });

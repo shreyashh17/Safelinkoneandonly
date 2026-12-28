@@ -6,8 +6,8 @@ android {
         applicationId 'com.shreyashborikar.safelink.admin'
         minSdk 23
         targetSdk 34
-        versionCode 7
-        versionName '2.2.0'
+        versionCode 8
+        versionName '2.3.0'
         manifestPlaceholders = [mapsKey: System.getenv('GOOGLE_MAPS_ANDROID_KEY') ?: '']
         buildConfigField 'boolean', 'MAPS_ENABLED', System.getenv('GOOGLE_MAPS_ANDROID_KEY') ? 'true' : 'false'
     }
