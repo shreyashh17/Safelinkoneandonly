@@ -16,6 +16,7 @@ export default function MapScreen({navigation}:any){
  const [position,setPosition]=useState<Coordinates|null>(null),[zones,setZones]=useState<Zone[]>([]);
  const [loading,setLoading]=useState(false),[zoneError,setZoneError]=useState(''),[error,setError]=useState('');
  const [sharing,setSharing]=useState(false),[starting,setStarting]=useState(false),[lastFix,setLastFix]=useState(''),[lastSent,setLastSent]=useState('');
+ const mapRef=useRef<MapView>(null);
  const active=useRef(false),session=useRef(0),requested=useRef(false),fixing=useRef(false);
  const stop=useCallback(()=>{requested.current=false;session.current++;stopLocationTracking();setSharing(false);setStarting(false)},[]);
  const read=async()=>{if(fixing.current)return;fixing.current=true;setLoading(true);setError('');
@@ -42,10 +43,12 @@ export default function MapScreen({navigation}:any){
  <Text style={s.kicker}>YOUR SAFETY NETWORK</Text><Text style={s.heading}>Know where you are.</Text><Text style={s.muted}>Get a GPS fix, find nearby services and choose when to share your position.</Text>
  <View style={s.card}><Text style={s.kicker}>GPS POSITION</Text><Text style={s.title}>{position?'Last device fix':'Location not requested'}</Text>
  {position&&<><Text style={s.coords}>{position.latitude.toFixed(5)}, {position.longitude.toFixed(5)}</Text><Text style={s.muted}>Device fix at {lastFix}</Text></>}
+ {mapsEnabled&&position&&<View style={{height:270,borderRadius:16,overflow:'hidden',marginTop:14}}><MapView ref={mapRef} provider={PROVIDER_GOOGLE} style={{flex:1}} initialRegion={{...position,latitudeDelta:.025,longitudeDelta:.025}} loadingEnabled><Marker coordinate={position} title="Your last GPS fix" description={lastFix}/>{zones.filter(z=>Number.isFinite(z.radius)&&z.radius>0).map(z=><Circle key={z.id} center={{latitude:z.latitude,longitude:z.longitude}} radius={z.radius} strokeColor="#3B82F6" fillColor="rgba(59,130,246,.12)"/>)}</MapView></View>}
+ {mapsEnabled&&position&&action('Center map on latest GPS',()=>mapRef.current?.animateToRegion({...position,latitudeDelta:.025,longitudeDelta:.025},400),true)}
  {loading&&<ActivityIndicator color={C.blue} style={{marginTop:14}}/>}
  {action(loading?'Finding GPS…':'Refresh my GPS position',read,false,loading)}
  {position&&action('Open position in Google Maps ↗',()=>open(pin(position)),true)}
- <Text style={s.muted}>Google Maps opens externally. Reading GPS here does not upload it.</Text></View>
+ <Text style={s.muted}>{mapsEnabled?'In-app map shows your last GPS fix; external directions are also available.':'Google Maps opens externally in this build.'} Reading GPS here does not upload it to SafeLink.</Text></View>
  <View style={s.card}><Text style={[s.kicker,{color:sharing?C.green:C.blue}]}>{sharing?'SHARING ENABLED':'PRIVATE BY DEFAULT'}</Text><Text style={s.title}>Share location with admins</Text><Text style={s.muted}>Foreground sharing only. Leaving this screen or opening Maps stops updates.</Text>
  {lastSent!==''&&<Text style={s.muted}>Last confirmed server upload: {lastSent}</Text>}
  {action(starting?'Starting GPS…':sharing?'Stop sharing':'Start secure sharing',sharing||starting?stop:share,false)}
