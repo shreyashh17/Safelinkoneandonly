@@ -93,9 +93,9 @@ function Login({ onSuccess }: { onSuccess: (admin: Admin) => void }) {
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView contentContainerStyle={styles.loginScroll} keyboardShouldPersistTaps="handled">
       <View style={styles.logo}><Text style={styles.logoGlyph}>✦</Text></View>
-      <Text style={styles.overline}>SAFELINK · OPERATIONS</Text>
-      <Text style={styles.loginHeading}>Make every{ '\n' }second count.</Text>
-      <Text style={styles.loginSub}>A dedicated command center for SafeLink demo activity, connected to the citizen app and web console.</Text>
+      <View style={styles.onlineRow}><View style={styles.onlineDot}/><Text style={styles.overline}>SAFELINK / ADMIN OPERATIONS</Text></View>
+      <Text style={styles.loginHeading}>Monitor. Act.{ '\n' }Stay connected.</Text>
+      <Text style={styles.loginSub}>A focused operations dashboard for SOS alerts, citizen reports and announcements — synced with the SafeLink app and website.</Text>
       <Panel style={{ marginTop: 34 }}>
         <Text style={styles.formHeading}>{setup ? 'Activate administrator access' : 'Administrator sign in'}</Text>
         <Text style={styles.inputLabel}>EMAIL ADDRESS</Text>
@@ -141,11 +141,11 @@ function Overview({ data, go }: { data: Dashboard; go: (tab: Tab) => void }) {
     <View style={styles.hero}>
       <View style={styles.heroTop}><Pill text="Shared live data" tint={C.green} /><Text style={styles.heroSymbol}>✳</Text></View>
       <Text style={styles.heroNumber}>{stats.activeAlerts}</Text>
-      <Text style={styles.heroTitle}>Active demo SOS alerts</Text>
+      <Text style={styles.heroTitle}>Active SOS queue</Text>
       <Text style={styles.heroDesc}>Created by citizen devices and visible in the web dashboard.</Text>
       <TouchableOpacity onPress={() => go('alerts')} style={styles.heroLink}><Text style={styles.heroLinkText}>Review alert queue  →</Text></TouchableOpacity>
     </View>
-    <SectionTitle title="At a glance" right="SafeLink network" />
+    <SectionTitle title="Network snapshot" right="Auto-refresh enabled" />
     <View style={styles.statGrid}>
       <Stat name="Citizen accounts" value={stats.totalUsers} tint={C.blue} />
       <Stat name="Total SOS" value={stats.totalAlerts} tint={C.red} />
@@ -334,24 +334,27 @@ function Console({ admin, onSignOut }: { admin: Admin; onSignOut: () => void }) 
   useEffect(() => {
     reload();
     // Shared backend WebSocket events trigger a refresh; polling covers disconnections and offline resumes.
-    const socket = new WebSocket(API_URL.replace(/^http/, 'ws'));
+    let socket: WebSocket | null = null;
     let connected = false;
+    try { socket = new WebSocket(API_URL.replace(/^http/, 'ws')); }
+    catch { /* Polling still works if WebSockets are unavailable. */ }
+    const channel = socket;
     const auth = async () => {
       const { readToken } = await import('./src/api');
       const token = await readToken();
-      if (token && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'auth', token }));
+      if (token && channel?.readyState === WebSocket.OPEN) channel.send(JSON.stringify({ type: 'auth', token }));
     };
-    socket.onopen = () => { connected = true; auth().catch(() => {}); };
-    socket.onmessage = event => {
+    if (channel) channel.onopen = () => { connected = true; auth().catch(() => {}); };
+    if (channel) channel.onmessage = event => {
       try {
         const body = JSON.parse(String(event.data));
         if (body.type !== 'connected') reload();
       } catch { /* Invalid event: polling remains available. */ }
     };
-    socket.onerror = () => { connected = false; };
+    if (channel) channel.onerror = () => { connected = false; };
     const poll = setInterval(() => reload(), 15000);
     const sub = AppState.addEventListener('change', next => { if (next === 'active') reload(); });
-    return () => { sub.remove(); clearInterval(poll); if (connected || socket.readyState === WebSocket.CONNECTING) socket.close(); };
+    return () => { sub.remove(); clearInterval(poll); if (channel && (connected || channel.readyState === WebSocket.CONNECTING)) channel.close(); };
   }, [reload]);
 
   const askResolve = (id: string) => Alert.alert('Resolve demo SOS?', 'This changes the shared alert status. Confirm only after reviewing it; no emergency service is contacted.', [
@@ -384,20 +387,14 @@ function Console({ admin, onSignOut }: { admin: Admin; onSignOut: () => void }) 
           <Text style={styles.brandSub}>CONNECTED OPERATIONS CONSOLE</Text></View></View>
       <TouchableOpacity onPress={signout} style={styles.signout} accessibilityLabel="Sign out"><Text style={{ color: C.muted, fontWeight: '700' }}>Exit</Text></TouchableOpacity>
     </View>
-    <ScrollView style={{ flexGrow: 0, flexShrink: 0 }} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
-      {TABS.map(item => <TouchableOpacity key={item.key} onPress={() => setTab(item.key)}
-        style={[styles.tab, tab === item.key && styles.tabActive]}>
-        <Text style={[styles.tabSymbol, tab === item.key && { color: C.blue }]}>{item.symbol}</Text>
-        <Text style={[styles.tabText, tab === item.key && { color: C.white }]}>{item.name}</Text>
-      </TouchableOpacity>)}
-    </ScrollView>
     <ScrollView style={{ flex: 1 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => reload(true)} tintColor={C.blue} />}
       contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.pageIntro}>
-        <View><Text style={styles.greeting}>Hi, {(admin.name || 'Admin').split(' ')[0]} <Text style={{ color: C.blue }}>✳</Text></Text>
-          <Label>{tab === 'overview' ? 'Your network at a glance' : TABS.find(t => t.key === tab)?.name + ' · SafeLink shared data'}</Label></View>
+        <View><Text style={styles.greeting}>{tab === 'overview' ? 'Command overview' : TABS.find(t => t.key === tab)?.name} <Text style={{ color: C.blue }}>✳</Text></Text>
+          <Label>{tab === 'overview' ? `Welcome back, ${(admin.name || 'Admin').split(' ')[0]} · Shared demo network` : 'Synced with citizens and website'}</Label></View>
         <TouchableOpacity accessibilityRole="button" style={styles.refresh} onPress={() => reload(true)}><Text style={styles.refreshText}>↻</Text></TouchableOpacity>
       </View>
+      {data?.warnings?.length ? <View style={styles.warningBox}><Text style={styles.warningText}>Some sections are temporarily unavailable: {data.warnings.join(', ')}. Pull down to retry.</Text></View> : null}
       {error ? <View style={styles.errorBox}><Text style={styles.error}>{error}</Text><Label>Pull down to retry. The Render free instance may be waking up.</Label></View> : null}
       {loading && !data ? <View style={styles.loading}><ActivityIndicator size="large" color={C.blue} /><Label>Loading secure admin data…</Label></View> : null}
       {data && tab === 'overview' && <Overview data={data} go={setTab} />}
@@ -406,10 +403,36 @@ function Console({ admin, onSignOut }: { admin: Admin; onSignOut: () => void }) 
       {data && tab === 'calls' && <CallsTab items={data.callLogs} citizens={data.citizens} />}
       {data && tab === 'people' && <PeopleTab citizens={data.citizens} locations={data.locations} />}
       {data && tab === 'updates' && <UpdatesTab announcements={data.announcements} onPublish={async (title, message, severity, area) => { await publishAnnouncement(title, message, severity, area); await reload(true); }} />}
-      <Text style={styles.footer}>SHARED VIA RENDER + SUPABASE · DEMO ONLY</Text>
+      <Text style={styles.footer}>SAFELINK · CONNECTED OPERATIONS · DEMO ONLY</Text>
       <Text style={styles.footerSub}>Not a monitored emergency response system. Use official emergency services for real incidents.</Text>
     </ScrollView>
+    <View style={styles.bottomNav}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
+        {TABS.map(item => <TouchableOpacity key={item.key} accessibilityRole="tab" accessibilityState={{ selected: tab === item.key }}
+          onPress={() => setTab(item.key)} style={[styles.tab, tab === item.key && styles.tabActive]}>
+          <Text style={[styles.tabSymbol, tab === item.key && { color: C.blue }]}>{item.symbol}</Text>
+          <Text style={[styles.tabText, tab === item.key && { color: C.white }]}>{item.name}</Text>
+        </TouchableOpacity>)}
+      </ScrollView>
+    </View>
   </View>;
+}
+
+class AdminErrorBoundary extends React.Component<{children: React.ReactNode}, {failed: boolean; message: string}> {
+  state = { failed: false, message: '' };
+  static getDerivedStateFromError(error: Error) { return { failed: true, message: error.message || 'Unknown rendering error' }; }
+  componentDidCatch(error: Error) { console.error('Admin screen rendering error:', error); }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <View style={styles.recoveryRoot}>
+      <Text style={styles.recoveryHeading}>Something went wrong.</Text>
+      <Text style={styles.recoveryText}>You can restart the screen. Your account and shared data are not affected.</Text>
+      <Text style={styles.recoveryDetail}>{this.state.message}</Text>
+      <TouchableOpacity style={styles.primaryButton} onPress={() => this.setState({failed:false, message:''})}>
+        <Text style={styles.primaryText}>Retry SafeLink Admin</Text>
+      </TouchableOpacity>
+    </View>;
+  }
 }
 
 export default function App() {
@@ -424,7 +447,7 @@ export default function App() {
     finally { setChecking(false); }
   }, []);
   useEffect(() => { verify(); }, [verify]);
-  return <SafeAreaProvider><SafeAreaView style={styles.root} edges={['top', 'left', 'right', 'bottom']}>
+  return <AdminErrorBoundary><SafeAreaProvider><SafeAreaView style={styles.root} edges={['top', 'left', 'right', 'bottom']}>
     <StatusBar barStyle="light-content" backgroundColor={C.bg} />
     {checking ? <View style={styles.loading}><ActivityIndicator size="large" color={C.blue} /><Label>Verifying administrator session…</Label></View>
       : restoreError ? <View style={styles.loading}><Text style={styles.emptyTitle}>Cannot verify session</Text><Label>{restoreError}</Label>
@@ -432,17 +455,26 @@ export default function App() {
           <SmallButton title="Sign in with another account" variant="muted" onPress={async () => { await clearToken(); setRestoreError(''); }} />
         </View>
       : admin ? <Console admin={admin} onSignOut={signOut} /> : <Login onSuccess={setAdmin} />}
-  </SafeAreaView></SafeAreaProvider>;
+  </SafeAreaView></SafeAreaProvider></AdminErrorBoundary>;
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
+  onlineRow: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 8 },
+  onlineDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: C.green },
+  bottomNav: { borderTopWidth: 1, borderTopColor: C.border, backgroundColor: C.surface },
+  warningBox: { borderWidth: 1, borderColor: C.yellow + '60', backgroundColor: C.yellow + '15', padding: 14, borderRadius: 12, marginBottom: 14 },
+  warningText: { color: C.yellow, fontSize: 12, lineHeight: 19 },
+  recoveryRoot: { flex: 1, backgroundColor: C.bg, justifyContent: 'center', padding: 28 },
+  recoveryHeading: { color: C.white, fontSize: 26, fontWeight: '900', marginBottom: 12 },
+  recoveryText: { color: C.muted, fontSize: 14, lineHeight: 21, marginBottom: 14 },
+  recoveryDetail: { color: C.subtle, fontSize: 12, marginBottom: 25 },
   loginScroll: { flexGrow: 1, paddingHorizontal: 24, paddingVertical: 36, justifyContent: 'center' },
   logo: { height: 60, width: 60, borderRadius: 18, backgroundColor: C.blue + '25', borderWidth: 1, borderColor: C.blue + '85', alignItems: 'center', justifyContent: 'center', marginBottom: 23 },
   logoGlyph: { fontSize: 36, color: C.blue }, overline: { color: C.blue, fontSize: 11, fontWeight: '900', letterSpacing: 2 },
   loginHeading: { fontSize: 40, fontWeight: '900', letterSpacing: -1.8, color: C.white, marginTop: 11, lineHeight: 44 },
   loginSub: { fontSize: 14, lineHeight: 23, color: C.muted, marginTop: 12 },
-  panel: { backgroundColor: C.surface, padding: 17, borderWidth: 1, borderColor: C.border, borderRadius: 19, marginBottom: 12 },
+  panel: { backgroundColor: C.surface, padding: 18, borderWidth: 1, borderColor: C.border, borderRadius: 19, marginBottom: 13, elevation: 1 },
   formHeading: { color: C.white, fontSize: 17, fontWeight: '800', marginBottom: 22 },
   inputLabel: { color: C.muted, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, marginBottom: 9, marginTop: 8 },
   input: { backgroundColor: C.bg, borderColor: C.border, borderWidth: 1, borderRadius: 11, paddingHorizontal: 15, paddingVertical: 14, color: C.white, fontSize: 14, marginBottom: 17 },
@@ -452,13 +484,13 @@ const styles = StyleSheet.create({
   topbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 19, paddingTop: 13, paddingBottom: 15, borderBottomWidth: 1, borderBottomColor: C.border },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 }, brandMark: { color: C.blue, fontSize: 29 }, brandName: { color: C.white, fontWeight: '900', fontSize: 17, letterSpacing: -.5 }, brandSub: { color: C.subtle, fontWeight: '800', fontSize: 8, letterSpacing: 1.1, marginTop: 3 },
   signout: { paddingVertical: 9, paddingHorizontal: 13, borderRadius: 9, borderWidth: 1, borderColor: C.border },
-  tabRow: { paddingHorizontal: 12, paddingTop: 11, paddingBottom: 6, gap: 5 },
-  tab: { paddingVertical: 11, paddingHorizontal: 13, borderRadius: 11, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: 'transparent' },
-  tabActive: { backgroundColor: C.surface2, borderColor: C.border }, tabSymbol: { fontSize: 15, fontWeight: '800', color: C.subtle }, tabText: { color: C.muted, fontSize: 12, fontWeight: '700' },
+  tabRow: { flexGrow: 1, justifyContent: 'space-between', paddingHorizontal: 7, paddingTop: 6, paddingBottom: 4, gap: 3 },
+  tab: { minWidth: 55, minHeight: 59, paddingVertical: 7, paddingHorizontal: 7, borderRadius: 12, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 1, borderColor: 'transparent' },
+  tabActive: { backgroundColor: C.surface2, borderColor: C.border }, tabSymbol: { fontSize: 19, fontWeight: '800', color: C.subtle }, tabText: { color: C.muted, fontSize: 12, fontWeight: '700' },
   content: { paddingHorizontal: 18, paddingTop: 20, paddingBottom: 50 },
   pageIntro: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 21 }, greeting: { fontSize: 24, fontWeight: '900', color: C.white, letterSpacing: -.7 },
   refresh: { height: 39, width: 39, borderRadius: 12, borderWidth: 1, borderColor: C.border, justifyContent: 'center', alignItems: 'center' }, refreshText: { color: C.blue, fontWeight: '700', fontSize: 25 },
-  hero: { backgroundColor: '#12384B', borderRadius: 22, borderColor: '#256A80', borderWidth: 1, padding: 22, marginBottom: 26 },
+  hero: { backgroundColor: '#13374D', borderRadius: 22, borderColor: '#2A718C', borderWidth: 1, padding: 23, marginBottom: 26, elevation: 3 },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, heroSymbol: { fontSize: 28, color: C.blue }, heroNumber: { color: C.white, fontWeight: '900', fontSize: 62, marginTop: 11, letterSpacing: -2 },
   heroTitle: { color: C.white, fontWeight: '900', fontSize: 19 }, heroDesc: { color: '#B0D2DD', fontSize: 13, lineHeight: 20, marginTop: 5 },
   heroLink: { marginTop: 19, alignSelf: 'flex-start', borderBottomWidth: 1, borderBottomColor: C.blue, paddingBottom: 5 }, heroLinkText: { color: C.blue, fontWeight: '900', fontSize: 13 },
