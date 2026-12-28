@@ -2,7 +2,7 @@
   "expo": {
     "name": "SafeLink Admin",
     "slug": "safelink-admin",
-    "version": "1.0.1",
+    "version": "1.1.1",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "android": {
@@ -17,7 +17,7 @@
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.SEND_SMS"
       ],
-      "versionCode": 2
+      "versionCode": 4
     },
     "ios": {
       "supportsTablet": false,
@@ -27,6 +27,7 @@
       "expo-secure-store"
     ],
     "description": "SafeLink Admin demo console. Works with the citizen SafeLink app and web dashboard through one protected API. Not an emergency dispatch service.",
-    "icon": "./assets/icon.png"
+    "icon": "./assets/icon.png",
+    "newArchEnabled": false
   }
 }

@@ -80,7 +80,8 @@ export async function restoreSession(): Promise<Admin | null> {
 }
 
 export async function loadDashboard() {
-  const [stats, alerts, complaints, citizens, locations, announcements, callLogs] = await Promise.all([
+  // One unavailable optional route should not blank the entire admin dashboard.
+  const results = await Promise.allSettled([
     request<DashboardStats>('/api/admin/stats'),
     request<AlertItem[]>('/api/admin/alerts'),
     request<Complaint[]>('/api/admin/complaints'),
@@ -88,8 +89,26 @@ export async function loadDashboard() {
     request<Location[]>('/api/admin/locations'),
     request<Broadcast[]>('/api/broadcast'),
     request<CallLog[]>('/api/admin/call-logs'),
-  ]);
-  return { stats, alerts, complaints, citizens, locations, announcements, callLogs };
+  ] as const);
+  const invalidAuth = results.find(r => r.status === 'rejected' && r.reason instanceof ApiError && [401, 403].includes(r.reason.status));
+  if (invalidAuth && invalidAuth.status === 'rejected') throw invalidAuth.reason;
+  if (results[0].status === 'rejected') throw results[0].reason;
+  const names = ['Statistics', 'SOS', 'Reports', 'People', 'Locations', 'Announcements', 'Calls'];
+  const warnings = results.flatMap((r, i) => r.status === 'rejected' ? [names[i]] : []);
+  const fallback = <T>(index: number, empty: T): T => {
+    const r = results[index];
+    return r.status === 'fulfilled' ? r.value as T : empty;
+  };
+  return {
+    stats: results[0].value,
+    alerts: fallback<AlertItem[]>(1, []),
+    complaints: fallback<Complaint[]>(2, []),
+    citizens: fallback<Citizen[]>(3, []),
+    locations: fallback<Location[]>(4, []),
+    announcements: fallback<Broadcast[]>(5, []),
+    callLogs: fallback<CallLog[]>(6, []),
+    warnings,
+  };
 }
 
 export async function resolveAlert(id: string): Promise<void> {
