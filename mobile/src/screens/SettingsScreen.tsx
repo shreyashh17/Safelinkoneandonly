@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Platform, Alert, ScrollView } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 
 export default function SettingsScreen({ navigation }: any) {
@@ -15,14 +15,14 @@ export default function SettingsScreen({ navigation }: any) {
     const items = [
         { icon: '📝', label: 'My Complaints', onPress: () => navigation.navigate('Complaint') },
         { icon: '📍', label: 'Event Mode & Geofencing', onPress: () => navigation.navigate('Event') },
-        { icon: '📞', label: 'Emergency Contacts', onPress: () => Alert.alert('Info', 'Manage trusted contacts in the web citizen portal.') },
+        { icon: '📞', label: 'Emergency Contacts', onPress: () => navigation.navigate('Contacts') },
         { icon: '🔔', label: 'Notifications', onPress: () => Alert.alert('Info', 'Announcements refresh while Home is open.') },
         { icon: '🔒', label: 'Privacy & Security', onPress: () => Alert.alert('Info', 'SafeLink uses HTTPS. Location sharing is optional; last shared positions remain available to authorized admins.') },
-        { icon: '📖', label: 'About SafeLink', onPress: () => Alert.alert('SafeLink v1.2', 'Connected safety requests. Not an official emergency dispatch service.') },
+        { icon: '📖', label: 'About SafeLink', onPress: () => Alert.alert('SafeLink v1.3', 'Connected safety requests. Not an official emergency dispatch service.') },
     ];
 
     return (
-        <View style={styles.container}>
+        <ScrollView style={styles.container} contentContainerStyle={{paddingBottom:40}}>
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => navigation.goBack()}><Text style={styles.back}>← Back</Text></TouchableOpacity>
                 <Text style={styles.headerTitle}>Settings</Text>
@@ -53,7 +53,7 @@ export default function SettingsScreen({ navigation }: any) {
             <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
                 <Text style={styles.logoutText}>🚪 Logout</Text>
             </TouchableOpacity>
-        </View>
+        </ScrollView>
     );
 }
 
@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#3B82F6', alignItems: 'center', justifyContent: 'center' },
     avatarText: { color: '#fff', fontSize: 24, fontWeight: '800' },
     profileName: { color: '#fff', fontWeight: '700', fontSize: 17 },
-    profileEmail: { color: '#888', fontSize: 13, marginTop: 2 },
+    profileEmail: { color: '#94A3B8', fontSize: 13, marginTop: 2 },
     badge: { backgroundColor: '#3B82F622', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, marginTop: 6, alignSelf: 'flex-start', borderWidth: 1, borderColor: '#3B82F655' },
     badgeText: { color: '#3B82F6', fontSize: 10, fontWeight: '700', letterSpacing: 1 },
     menuCard: { backgroundColor: '#0E1322', borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: '#161C30', marginBottom: 20 },
