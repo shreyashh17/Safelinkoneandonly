@@ -46,13 +46,13 @@ export default function MapScreen({ navigation }: any) {
     useEffect(() => { refresh(); }, []);
 
     const openMap = async (coords: Coordinates, zoom = 16) => {
-        // OpenStreetMap does not require a paid Google Maps key.
+        // Google Maps does not require a paid Google Maps key.
         const { latitude, longitude } = coords;
-        const url = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=${zoom}/${latitude}/${longitude}`;
+        const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(latitude+','+longitude)}`;
         try {
             await Linking.openURL(url);
         } catch {
-            Alert.alert('Map unavailable', 'Could not open OpenStreetMap on this device.');
+            Alert.alert('Map unavailable', 'Could not open Google Maps on this device.');
         }
     };
 
@@ -67,24 +67,24 @@ export default function MapScreen({ navigation }: any) {
             <ScrollView contentContainerStyle={styles.content}>
                 <View style={styles.mapCard}>
                     <Text style={styles.mapIcon}>🗺️</Text>
-                    <Text style={styles.mapHeading}>Explore with OpenStreetMap</Text>
-                    <Text style={styles.helper}>Open your location in a map without a paid API key.</Text>
-                    {loading ? <ActivityIndicator color="#FF3B3B" style={{ marginVertical: 18 }} /> : (
+                    <Text style={styles.mapHeading}>Explore with Google Maps</Text>
+                    <Text style={styles.helper}>View your current GPS position in Google Maps. This screen does not upload your location.</Text>
+                    {loading ? <ActivityIndicator color="#3B82F6" style={{ marginVertical: 18 }} /> : (
                         location ? (
                             <>
                                 <Text style={styles.coordinates}>{location.latitude.toFixed(5)}, {location.longitude.toFixed(5)}</Text>
                                 <TouchableOpacity style={styles.primaryButton} onPress={() => openMap(location)}>
-                                    <Text style={styles.primaryText}>Open My Location ↗</Text>
+                                    <Text style={styles.primaryText}>View on Google Maps ↗</Text>
                                 </TouchableOpacity>
                             </>
                         ) : <Text style={styles.error}>{error || 'Location not available'}</Text>
                     )}
                 </View>
 
-                <Text style={styles.sectionTitle}>SafeLink demo zones</Text>
+                <Text style={styles.sectionTitle}>SafeLink safety zones</Text>
                 <Text style={styles.helper}>Zones below are created inside SafeLink. They are not official emergency response areas.</Text>
                 {zones.length === 0 && !loading && (
-                    <Text style={styles.empty}>No demo zones have been configured yet.</Text>
+                    <Text style={styles.empty}>No safety zones have been configured yet.</Text>
                 )}
                 {zones.map(zone => {
                     const distance = location ? getDistanceMeters(
@@ -109,29 +109,29 @@ export default function MapScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#0A0E1A' },
+    container: { flex: 1, backgroundColor: '#070913' },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
         paddingHorizontal: 20, paddingTop: Platform.OS === 'ios' ? 60 : 40,
         paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: '#1A1F35' },
-    back: { color: '#FF3B3B', fontSize: 16, fontWeight: '600' },
+    back: { color: '#3B82F6', fontSize: 16, fontWeight: '600' },
     title: { color: '#fff', fontSize: 18, fontWeight: '700' },
-    refresh: { color: '#FF3B3B', fontSize: 24 },
+    refresh: { color: '#3B82F6', fontSize: 24 },
     content: { padding: 20, paddingBottom: 50 },
-    mapCard: { backgroundColor: '#151928', padding: 24, alignItems: 'center', borderRadius: 20,
+    mapCard: { backgroundColor: '#0E1322', padding: 24, alignItems: 'center', borderRadius: 20,
         borderWidth: 1, borderColor: '#263148', marginBottom: 30 },
     mapIcon: { fontSize: 54, marginBottom: 14 },
     mapHeading: { fontSize: 20, color: '#fff', fontWeight: '800', textAlign: 'center' },
     helper: { color: '#A1ACC2', fontSize: 13, textAlign: 'center', lineHeight: 20, marginTop: 10 },
     coordinates: { color: '#fff', fontSize: 17, marginTop: 20, fontVariant: ['tabular-nums'] },
-    primaryButton: { marginTop: 18, backgroundColor: '#FF3B3B', paddingVertical: 15,
+    primaryButton: { marginTop: 18, backgroundColor: '#3B82F6', paddingVertical: 15,
         paddingHorizontal: 26, borderRadius: 12, alignSelf: 'stretch' },
     primaryText: { color: '#fff', fontWeight: '700', textAlign: 'center' },
     error: { color: '#FF8181', marginTop: 18, textAlign: 'center' },
     sectionTitle: { color: '#fff', fontSize: 17, fontWeight: '700' },
     empty: { color: '#888', marginTop: 28, textAlign: 'center' },
-    zone: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#151928',
+    zone: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#0E1322',
         padding: 18, borderRadius: 13, marginTop: 12, borderWidth: 1, borderColor: '#263148' },
     zoneName: { color: '#fff', fontWeight: '700', fontSize: 15 },
     zoneMeta: { color: '#A1ACC2', marginTop: 6, fontSize: 12 },
-    arrow: { color: '#FF3B3B', fontSize: 24 },
+    arrow: { color: '#3B82F6', fontSize: 24 },
 });

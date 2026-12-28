@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-    View, Text, TextInput, TouchableOpacity, StyleSheet,
+    View, Text, Image, TextInput, TouchableOpacity, StyleSheet,
     KeyboardAvoidingView, Platform, Alert, ActivityIndicator, ScrollView,
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
@@ -61,15 +61,15 @@ export default function LoginScreen({ navigation }: any) {
             <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
                 {/* Logo */}
                 <View style={styles.logoContainer}>
-                    <Text style={styles.logoIcon}>🛡️</Text>
+                    <Image source={require("../../assets/icon.png")} style={{width:84,height:84,borderRadius:22}}/>
                     <Text style={styles.appName}>SafeLink</Text>
-                    <Text style={styles.tagline}>Real-Time Emergency Lifeline</Text>
+                    <Text style={styles.tagline}>Your connected safety space</Text>
                 </View>
 
                 <View style={styles.card}>
                     <Text style={styles.title}>{isLogin ? 'Welcome Back' : 'Create Account'}</Text>
                     <Text style={styles.subtitle}>
-                        {isLogin ? 'Sign in to access emergency assistance' : 'Register for fast 1-tap SOS and alert access'}
+                        {isLogin ? 'Sign in to manage assistance requests and reports' : 'Register for fast 1-tap SOS and alert access'}
                     </Text>
 
                     {!isLogin && (
@@ -160,14 +160,14 @@ export default function LoginScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#0A0E1A' },
+    container: { flex: 1, backgroundColor: '#070913' },
     scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
     logoContainer: { alignItems: 'center', marginBottom: 28 },
     logoIcon: { fontSize: 58 },
-    appName: { fontSize: 36, fontWeight: '800', color: '#FF3B3B', letterSpacing: 2 },
+    appName: { fontSize: 36, fontWeight: '800', color: '#3B82F6', letterSpacing: 2 },
     tagline: { fontSize: 14, color: '#888', marginTop: 4 },
     card: {
-        backgroundColor: '#151928',
+        backgroundColor: '#0E1322',
         borderRadius: 20,
         padding: 24,
         borderWidth: 1,
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     title: { fontSize: 22, fontWeight: '800', color: '#fff', marginBottom: 4 },
     subtitle: { fontSize: 13, color: '#888', marginBottom: 20 },
     input: {
-        backgroundColor: '#1E2438',
+        backgroundColor: '#161C30',
         borderRadius: 12,
         padding: 14,
         color: '#fff',
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
         fontSize: 18,
     },
     button: {
-        backgroundColor: '#FF3B3B',
+        backgroundColor: '#3B82F6',
         borderRadius: 12,
         padding: 16,
         alignItems: 'center',
@@ -213,5 +213,5 @@ const styles = StyleSheet.create({
     },
     buttonText: { color: '#fff', fontWeight: '700', fontSize: 16 },
     switchText: { textAlign: 'center', color: '#888', marginTop: 18, fontSize: 14 },
-    switchLink: { color: '#FF3B3B', fontWeight: '700' },
+    switchLink: { color: '#3B82F6', fontWeight: '700' },
 });

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, StatusBar } from 'react-native';
+import { View, Text, Image, StyleSheet, Animated, StatusBar } from 'react-native';
 
 export default function SplashScreen({ navigation }: any) {
     const logoScale = useRef(new Animated.Value(0.3)).current;
@@ -22,17 +22,17 @@ export default function SplashScreen({ navigation }: any) {
 
     return (
         <View style={styles.container}>
-            <StatusBar barStyle="light-content" backgroundColor="#0A0E1A" />
+            <StatusBar barStyle="light-content" backgroundColor="#070913" />
             <Animated.View style={[styles.logoWrap, { transform: [{ scale: logoScale }], opacity: logoOpacity }]}>
                 <View style={styles.shieldOuter}>
                     <View style={styles.shieldInner}>
-                        <Text style={styles.shieldIcon}>🛡️</Text>
+                        <Image source={require("../../assets/icon.png")} style={{width:96,height:96,borderRadius:24}}/>
                     </View>
                 </View>
             </Animated.View>
             <Animated.Text style={[styles.appName, { opacity: textOpacity }]}>SafeLink</Animated.Text>
             <Animated.Text style={[styles.tagline, { opacity: taglineOpacity }]}>
-                Location · Alerts · Safety{'\n'}Portfolio Demonstration
+                Location · Alerts · Safety{'\n'}Connected safety requests
             </Animated.Text>
             <View style={styles.footer}>
                 <View style={styles.dot} /><View style={[styles.dot, styles.dotActive]} /><View style={styles.dot} />
@@ -42,20 +42,20 @@ export default function SplashScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#0A0E1A', alignItems: 'center', justifyContent: 'center' },
+    container: { flex: 1, backgroundColor: '#070913', alignItems: 'center', justifyContent: 'center' },
     logoWrap: { marginBottom: 32 },
     shieldOuter: {
-        width: 140, height: 140, borderRadius: 70, backgroundColor: '#FF3B3B22',
-        alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FF3B3B44',
+        width: 140, height: 140, borderRadius: 70, backgroundColor: '#3B82F622',
+        alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#3B82F644',
     },
     shieldInner: {
-        width: 100, height: 100, borderRadius: 50, backgroundColor: '#FF3B3B33',
-        alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FF3B3B',
+        width: 100, height: 100, borderRadius: 50, backgroundColor: '#3B82F633',
+        alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#3B82F6',
     },
     shieldIcon: { fontSize: 48 },
-    appName: { fontSize: 42, fontWeight: '900', color: '#FF3B3B', letterSpacing: 4, marginBottom: 12 },
+    appName: { fontSize: 42, fontWeight: '900', color: '#3B82F6', letterSpacing: 4, marginBottom: 12 },
     tagline: { fontSize: 14, color: '#888', textAlign: 'center', lineHeight: 22 },
     footer: { position: 'absolute', bottom: 60, flexDirection: 'row', gap: 8 },
     dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#333' },
-    dotActive: { backgroundColor: '#FF3B3B', width: 24 },
+    dotActive: { backgroundColor: '#3B82F6', width: 24 },
 });
