@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ActivityIndicator, View } from 'react-native';
@@ -10,38 +10,14 @@ import ComplaintScreen from './src/screens/ComplaintScreen';
 import EventScreen from './src/screens/EventScreen';
 import MapScreen from './src/screens/MapScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
-import { loadZones, startGeofenceMonitoring, stopGeofenceMonitoring } from './src/services/geofence';
-import { Alert } from 'react-native';
+import ContactsScreen from './src/screens/ContactsScreen';
 
 const Stack = createNativeStackNavigator();
 
 function AppNavigator() {
     const { user, loading } = useAuth();
 
-    // Only run foreground geofence checks after login. No real push dispatch is configured.
-    useEffect(() => {
-        if (!user) return;
-
-        // Start geofence monitoring
-        loadZones().then((zones) => {
-            if (zones.length === 0) return;
-            startGeofenceMonitoring(
-                zones,
-                (zone) => {
-                    Alert.alert(
-                        '📍 Safety Zone Entered',
-                        `You have entered "${zone.name}". Event safety monitoring is now active.`,
-                        [{ text: 'OK' }]
-                    );
-                },
-                (zone) => {
-                    Alert.alert('📍 Zone Exited', `You have left "${zone.name}".`, [{ text: 'OK' }]);
-                }
-            );
-        });
-
-        return () => stopGeofenceMonitoring();
-    }, [user]);
+    // GPS is requested only from explicit citizen actions; no automatic coordinate uploads at sign-in.
 
     if (loading) {
         return (
@@ -68,6 +44,7 @@ function AppNavigator() {
                         <Stack.Screen name="Event" component={EventScreen} />
                         <Stack.Screen name="Map" component={MapScreen} />
                         <Stack.Screen name="Settings" component={SettingsScreen} />
+                        <Stack.Screen name="Contacts" component={ContactsScreen} />
                     </>
                 )}
             </Stack.Navigator>
