@@ -1,3 +1,5 @@
+import WebBackdrop from '../components/WebBackdrop';
+import {theme} from '../theme';
 import React, { useState, useRef } from 'react';
 import {
     View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView,
@@ -86,7 +88,7 @@ export default function ComplaintScreen({ navigation }: any) {
     }
 
     return (
-        <View style={styles.container}>
+        <View style={styles.container}><WebBackdrop/>
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => navigation.goBack()}><Text style={styles.back}>← Back</Text></TouchableOpacity>
                 <Text style={styles.headerTitle}>New report</Text>
@@ -131,26 +133,26 @@ export default function ComplaintScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-    intro:{backgroundColor:'#111827',borderColor:'#2B3852',borderWidth:1,borderRadius:20,padding:18,marginBottom:22},kicker:{color:'#80ADFF',fontSize:11,fontWeight:'800',letterSpacing:1},introTitle:{color:'#F8FAFC',fontSize:23,fontWeight:'900',marginTop:8},introCopy:{color:'#A8B4C9',fontSize:13,lineHeight:20,marginTop:8},
-    container: { flex: 1, backgroundColor: '#070913' },
-    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingTop: Platform.OS === 'ios' ? 60 : 40, borderBottomWidth: 1, borderBottomColor: '#2B3852' },
-    back: { color: '#80ADFF', fontSize: 16, fontWeight: '600' },
+    intro:{backgroundColor:theme.surface,borderColor:theme.borderStrong,borderWidth:1,borderRadius:20,padding:18,marginBottom:22},kicker:{color:theme.blueText,fontSize:11,fontWeight:'800',letterSpacing:1},introTitle:{color:theme.text,fontSize:23,fontWeight:'900',marginTop:8},introCopy:{color:theme.muted,fontSize:13,lineHeight:20,marginTop:8},
+    container: { flex: 1, backgroundColor: theme.bg },
+    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingTop: Platform.OS === 'ios' ? 60 : 40, borderBottomWidth: 1, borderBottomColor: theme.borderStrong },
+    back: { color: theme.blueText, fontSize: 16, fontWeight: '600' },
     headerTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
     scroll: { padding: 20, paddingBottom: 40 },
-    label: { color: '#A8B4C9', fontSize: 13, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 },
-    chip: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#111827', borderRadius: 20, marginRight: 8, borderWidth: 1, borderColor: '#192338' },
-    chipActive: { backgroundColor: '#1D4ED8', borderColor: '#477DFF' },
-    chipText: { color: '#A8B4C9', fontWeight: '600' },
+    label: { color: theme.muted, fontSize: 13, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 },
+    chip: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface, borderRadius: 20, marginRight: 8, borderWidth: 1, borderColor: theme.surface2 },
+    chipActive: { backgroundColor: theme.blueSolid, borderColor: '#477DFF' },
+    chipText: { color: theme.muted, fontWeight: '600' },
     chipTextActive: { color: '#fff' },
-    recorderCard: { backgroundColor: '#111827', borderRadius: 16, padding: 20, marginBottom: 20, alignItems: 'center', borderWidth: 1, borderColor: '#192338' },
-    recordBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#192338', padding: 14, borderRadius: 12, gap: 10 },
+    recorderCard: { backgroundColor: theme.surface, borderRadius: 16, padding: 20, marginBottom: 20, alignItems: 'center', borderWidth: 1, borderColor: theme.surface2 },
+    recordBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surface2, padding: 14, borderRadius: 12, gap: 10 },
     recordBtnActive: { backgroundColor: '#3B82F633', borderWidth: 1, borderColor: '#477DFF' },
     recordIcon: { fontSize: 24 },
     recordText: { color: '#fff', fontWeight: '600', fontSize: 15 },
-    transcriptText: { color: '#10B981', fontSize: 13, marginTop: 12, textAlign: 'center', fontStyle: 'italic' },
-    textArea: { backgroundColor: '#111827', borderRadius: 14, padding: 16, color: '#fff', fontSize: 15, minHeight: 120, borderWidth: 1, borderColor: '#192338', marginBottom: 20 },
-    button: { backgroundColor: '#1D4ED8', borderRadius: 12, padding: 16, alignItems: 'center' },
+    transcriptText: { color: theme.green, fontSize: 13, marginTop: 12, textAlign: 'center', fontStyle: 'italic' },
+    textArea: { backgroundColor: theme.surface, borderRadius: 14, padding: 16, color: '#fff', fontSize: 15, minHeight: 120, borderWidth: 1, borderColor: theme.surface2, marginBottom: 20 },
+    button: { backgroundColor: theme.blueSolid, borderRadius: 12, padding: 16, alignItems: 'center' },
     buttonText: { color: '#fff', fontWeight: '700', fontSize: 16 },
     successTitle: { fontSize: 22, fontWeight: '700', color: '#fff', marginTop: 16 },
-    successSub: { color: '#A8B4C9', marginTop: 8, textAlign: 'center', paddingHorizontal: 40, marginBottom: 32 },
+    successSub: { color: theme.muted, marginTop: 8, textAlign: 'center', paddingHorizontal: 40, marginBottom: 32 },
 });

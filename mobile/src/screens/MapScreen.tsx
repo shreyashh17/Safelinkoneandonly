@@ -1,3 +1,5 @@
+import WebBackdrop from '../components/WebBackdrop';
+import {theme} from '../theme';
 import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, Platform, Linking, Alert, AppState, StatusBar, Image } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -8,7 +10,7 @@ import MapView, { Marker, Circle, PROVIDER_GOOGLE } from 'react-native-maps';
 type Coordinates = {latitude:number;longitude:number};
 type Zone = Coordinates & {id:string;name:string;radius:number};
 const mapsEnabled=Platform.OS==='android'&&process.env.EXPO_PUBLIC_MAPS_ENABLED==='true';
-const C={bg:'#070913',surface:'#111827',border:'#2B3852',white:'#F8FAFC',muted:'#94A3B8',blue:'#80ADFF',primary:'#1D4ED8',green:'#6EE7B7'};
+const C={bg:theme.bg,surface:theme.surface,border:theme.borderStrong,white:theme.text,muted:theme.muted,blue:theme.blueText,primary:theme.blueSolid,green:'#6EE7B7'};
 const valid=(p:Coordinates)=>Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&Math.abs(p.latitude)<=90&&Math.abs(p.longitude)<=180;
 const gps=()=>Promise.race([getCurrentLocation(),new Promise<never>((_,reject)=>setTimeout(()=>reject(new Error('GPS timed out')),15000))]);
 
@@ -37,7 +39,7 @@ export default function MapScreen({navigation}:any){
  const pin=(p:Coordinates)=>p.latitude+','+p.longitude;
  const nearby=(q:string)=>open(q+(position?' near '+pin(position):' near me'));
  const action=(label:string,fn:()=>void,secondary=false,disabled=false)=><TouchableOpacity accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={fn} style={[s.action,secondary&&s.secondary,disabled&&{opacity:.6}]}><Text style={s.actionText}>{label}</Text></TouchableOpacity>;
- return <View style={s.root}><StatusBar barStyle="light-content" backgroundColor={C.bg}/>
+ return <View style={s.root}><WebBackdrop/><StatusBar barStyle="light-content" backgroundColor={C.bg}/>
  <View style={s.header}><TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" onPress={()=>navigation.goBack()} style={s.back}><Text style={s.blue}>←</Text></TouchableOpacity><Image source={require('../../assets/icon.png')} style={s.logo}/><View style={{flex:1}}><Text style={s.label}>SAFELINK / CITIZEN</Text><Text style={s.title}>Location center</Text></View></View>
  <ScrollView contentContainerStyle={s.content}>
  <Text style={s.kicker}>LOCATION / PRIVACY</Text><Text style={s.heading}>Know where you are.</Text><Text style={s.muted}>Get a GPS fix, find nearby services and choose when to share your position.</Text>

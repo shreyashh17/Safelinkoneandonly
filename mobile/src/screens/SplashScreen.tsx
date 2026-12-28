@@ -1,3 +1,5 @@
+import WebBackdrop from '../components/WebBackdrop';
+import {theme} from '../theme';
 import React, { useEffect, useRef } from 'react';
 import { View, Text, Image, StyleSheet, Animated, StatusBar } from 'react-native';
 
@@ -21,8 +23,8 @@ export default function SplashScreen({ navigation }: any) {
     }, []);
 
     return (
-        <View style={styles.container}>
-            <StatusBar barStyle="light-content" backgroundColor="#070913" />
+        <View style={styles.container}><WebBackdrop/>
+            <StatusBar barStyle="light-content" backgroundColor={theme.bg} />
             <Animated.View style={[styles.logoWrap, { transform: [{ scale: logoScale }], opacity: logoOpacity }]}>
                 <View style={styles.shieldOuter}>
                     <View style={styles.shieldInner}>
@@ -42,7 +44,7 @@ export default function SplashScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#070913', alignItems: 'center', justifyContent: 'center' },
+    container: { flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' },
     logoWrap: { marginBottom: 32 },
     shieldOuter: {
         width: 140, height: 140, borderRadius: 70, backgroundColor: '#3B82F622',
@@ -53,9 +55,9 @@ const styles = StyleSheet.create({
         alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#477DFF',
     },
     shieldIcon: { fontSize: 48 },
-    appName: { fontSize: 42, fontWeight: '900', color: '#80ADFF', letterSpacing: 4, marginBottom: 12 },
-    tagline: { fontSize: 14, color: '#A8B4C9', textAlign: 'center', lineHeight: 22 },
+    appName: { fontSize: 42, fontWeight: '900', color: theme.blueText, letterSpacing: 4, marginBottom: 12 },
+    tagline: { fontSize: 14, color: theme.muted, textAlign: 'center', lineHeight: 22 },
     footer: { position: 'absolute', bottom: 60, flexDirection: 'row', gap: 8 },
     dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#333' },
-    dotActive: { backgroundColor: '#1D4ED8', width: 24 },
+    dotActive: { backgroundColor: theme.blueSolid, width: 24 },
 });

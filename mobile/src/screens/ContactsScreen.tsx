@@ -1,9 +1,11 @@
+import WebBackdrop from '../components/WebBackdrop';
+import {theme} from '../theme';
 import React,{useCallback,useRef,useState} from 'react';
 import {View,Text,TextInput,TouchableOpacity,ScrollView,StyleSheet,StatusBar,Image,Alert,Linking,ActivityIndicator} from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
 import api from '../services/api';
 type Contact={id:string;name:string;phone:string;relationship?:string};
-const C={bg:'#070913',surface:'#111827',border:'#2B3852',white:'#F8FAFC',muted:'#94A3B8',blue:'#80ADFF',primary:'#1D4ED8'};
+const C={bg:theme.bg,surface:theme.surface,border:theme.borderStrong,white:theme.text,muted:theme.muted,blue:theme.blueText,primary:theme.blueSolid};
 export default function ContactsScreen({navigation}:any){
  const [items,setItems]=useState<Contact[]>([]),[name,setName]=useState(''),[phone,setPhone]=useState(''),[relation,setRelation]=useState('');
  const [loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -15,7 +17,7 @@ export default function ContactsScreen({navigation}:any){
  const remove=(c:Contact)=>Alert.alert('Remove contact?',c.name+' will be removed from your SafeLink account.',[{text:'Cancel',style:'cancel'},{text:'Remove',style:'destructive',onPress:async()=>{if(writing.current)return;writing.current=true;setBusy(true);try{await api.delete('/api/user/contacts/'+encodeURIComponent(c.id));await load()}catch{if(active.current)setError('Removal not confirmed. Refresh and retry.')}finally{writing.current=false;if(active.current)setBusy(false)}}}]);
  const call=(p:string)=>{const number=p.replace(/[\s()-]/g,'');if(!/^\+?\d{7,15}$/.test(number)){Alert.alert('Invalid number','Remove and add this contact again with a valid phone number.');return;}Linking.openURL('tel:'+number).catch(()=>Alert.alert('Phone unavailable','Open the phone app to call.'))};
  const button=(label:string,action:()=>void,primary=false,disabled=false)=><TouchableOpacity accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={action} style={[s.button,primary&&s.primary,disabled&&{opacity:.5}]}><Text style={s.buttonText}>{label}</Text></TouchableOpacity>;
- return <View style={s.root}><StatusBar backgroundColor={C.bg} barStyle="light-content"/><View style={s.header}><TouchableOpacity onPress={()=>navigation.goBack()} accessibilityRole="button" accessibilityLabel="Back" style={s.back}><Text style={s.blue}>←</Text></TouchableOpacity><Image source={require('../../assets/icon.png')} style={s.logo}/><View><Text style={s.kicker}>SAFELINK / CITIZEN</Text><Text style={s.title}>Trusted contacts</Text></View></View>
+ return <View style={s.root}><WebBackdrop/><StatusBar backgroundColor={C.bg} barStyle="light-content"/><View style={s.header}><TouchableOpacity onPress={()=>navigation.goBack()} accessibilityRole="button" accessibilityLabel="Back" style={s.back}><Text style={s.blue}>←</Text></TouchableOpacity><Image source={require('../../assets/icon.png')} style={s.logo}/><View><Text style={s.kicker}>SAFELINK / CITIZEN</Text><Text style={s.title}>Trusted contacts</Text></View></View>
  <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}><Text style={s.heading}>Your safety circle.</Text><Text style={s.muted}>Save up to three people to call quickly. Contacts are stored in your SafeLink account; no automatic message is sent.</Text>
  {!!error&&<Text accessibilityLiveRegion="polite" style={s.error}>{error}</Text>}{loading&&<ActivityIndicator color={C.blue} style={{margin:14}}/>}
  {button('Refresh contacts',load,false,loading||busy)}

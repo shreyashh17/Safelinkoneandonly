@@ -1,3 +1,5 @@
+import WebBackdrop from '../components/WebBackdrop';
+import {theme} from '../theme';
 import React, { useState } from 'react';
 import {
     View, Text, Image, TextInput, TouchableOpacity, StyleSheet,
@@ -58,7 +60,7 @@ export default function LoginScreen({ navigation }: any) {
 
     return (
         <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-            <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+            <WebBackdrop/><ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
                 {/* Logo */}
                 <View style={styles.logoContainer}>
                     <Image source={require("../../assets/icon.png")} style={{width:84,height:84,borderRadius:22}}/>
@@ -160,34 +162,34 @@ export default function LoginScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-    brandLabel:{color:'#80ADFF',fontWeight:'800',fontSize:11,letterSpacing:2,marginTop:16},
-    container: { flex: 1, backgroundColor: '#070913' },
+    brandLabel:{color:theme.blueText,fontWeight:'800',fontSize:11,letterSpacing:2,marginTop:16},
+    container: { flex: 1, backgroundColor: theme.bg },
     scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
     logoContainer: { alignItems: 'center', marginBottom: 28 },
     logoIcon: { fontSize: 58 },
-    appName: { fontSize: 30, fontWeight: '900', color: '#F8FAFC', letterSpacing: -.5, marginTop:8,textAlign:'center' },
-    tagline: { fontSize: 14, color: '#A8B4C9', marginTop: 8,textAlign:'center',lineHeight:21 },
+    appName: { fontSize: 30, fontWeight: '900', color: theme.text, letterSpacing: -.5, marginTop:8,textAlign:'center' },
+    tagline: { fontSize: 14, color: theme.muted, marginTop: 8,textAlign:'center',lineHeight:21 },
     card: {
-        backgroundColor: '#111827',
+        backgroundColor: theme.surface,
         borderRadius: 20,
         padding: 24,
         borderWidth: 1,
-        borderColor: '#2B3852',
+        borderColor: theme.borderStrong,
         shadowColor: '#000',
         shadowOpacity: 0.4,
         shadowRadius: 20,
     },
     title: { fontSize: 22, fontWeight: '800', color: '#fff', marginBottom: 4 },
-    subtitle: { fontSize: 13, color: '#A8B4C9', marginBottom: 20 },
+    subtitle: { fontSize: 13, color: theme.muted, marginBottom: 20 },
     input: {
-        backgroundColor: '#192338',
+        backgroundColor: theme.surface2,
         borderRadius: 12,
         padding: 14,
         color: '#fff',
         fontSize: 15,
         marginBottom: 14,
         borderWidth: 1,
-        borderColor: '#2B3852',
+        borderColor: theme.borderStrong,
     },
     passwordWrapper: {
         position: 'relative',
@@ -206,13 +208,13 @@ const styles = StyleSheet.create({
         fontSize: 18,
     },
     button: {
-        backgroundColor: '#1D4ED8',
+        backgroundColor: theme.blueSolid,
         borderRadius: 12,
         padding: 16,
         alignItems: 'center',
         marginTop: 6,
     },
     buttonText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-    switchText: { textAlign: 'center', color: '#A8B4C9', marginTop: 18, fontSize: 14 },
-    switchLink: { color: '#80ADFF', fontWeight: '700' },
+    switchText: { textAlign: 'center', color: theme.muted, marginTop: 18, fontSize: 14 },
+    switchLink: { color: theme.blueText, fontWeight: '700' },
 });

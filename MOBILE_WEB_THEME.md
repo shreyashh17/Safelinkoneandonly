@@ -1,0 +1,3 @@
+# Website-aligned mobile theme
+
+Source: dashboard/src/index.css and dashboard/src/UserPortal.tsx. Citizen 1.5 / Admin 2.4 share website midnight (#070913), surface (#0E1322), elevated (#161C30), blue (#3B82F6), red (#FF3849), green (#10B981), amber (#F59E0B), text (#F8FAFC), muted (#94A3B8). Native gradients mirror the site's gradient direction/stops with darker red endpoint on selected Admin tabs for contrast. Citizen uses the website's Police/Medical/Fire accent colors and modern vector navigation icons. Original logo preserved. Platform default fonts remain for reliability (web uses Plus Jakarta Sans). Existing API, consent, and maps configuration unchanged. Build and device checks required; no emergency-dispatch guarantee.
