@@ -39,6 +39,19 @@ jobs:
         run: npx expo prebuild --platform android --non-interactive --clean
       - name: Build standalone installable APK
         run: cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon --console plain
+      - name: Upload SafeLink Admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SafeLink-Admin-Android-APK
+          path: admin-mobile/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Enable KVM acceleration for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
       - name: Verify APK opens on Android emulator (capture runtime crashes)
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -57,7 +70,7 @@ jobs:
             adb shell am force-stop com.shreyashborikar.safelink.admin || true
             adb logcat -c
             adb shell monkey -p com.shreyashborikar.safelink.admin -c android.intent.category.LAUNCHER 1
-            sleep 18
+            sleep 22
             echo "=== Activity ==="
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' || true
             echo "=== App PID ==="
@@ -69,10 +82,3 @@ jobs:
               exit 1
             fi
             echo "ADMIN APP LAUNCH HEALTHY"
-      - name: Upload SafeLink Admin APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: SafeLink-Admin-Android-APK
-          path: admin-mobile/android/app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-          retention-days: 14
