@@ -29,8 +29,8 @@ public final class MainActivity extends Activity {
     private static final int BG = 0xff070913, SURFACE = 0xff0e1322, LINE = 0xff29334b, WHITE = 0xfff8fafc,
         MUTED = 0xff94a3b8, CYAN = 0xff8ab4ff, GREEN = 0xff10b981, RED = 0xffff7886, AMBER = 0xfff59e0b;
     private static final int PRIMARY = 0xffef173d;
-    private static final String[] TABS = {"Dashboard", "Incidents", "Reports", "Citizens", "Calls", "Updates"};
-    private static final String[] PATHS = {"/api/admin/stats", "/api/admin/alerts", "/api/admin/complaints", "/api/admin/users", "/api/admin/call-logs", "/api/broadcast"};
+    private static final String[] TABS = {"Dashboard", "Incidents", "Reports", "Citizens", "Calls", "Updates", "Map", "Analytics"};
+    private static final String[] PATHS = {"/api/admin/stats", "/api/admin/alerts", "/api/admin/complaints", "/api/admin/users", "/api/admin/call-logs", "/api/broadcast", "/api/admin/locations", "/api/admin/stats"};
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private String token = "", name = "";
@@ -196,7 +196,7 @@ public final class MainActivity extends Activity {
         search=field(inner,"FILTER THIS SECTION","Search records",InputType.TYPE_CLASS_TEXT);
         search.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence s,int st,int c,int a){}
-            public void onTextChanged(CharSequence s,int st,int b,int c){filter=s.toString().toLowerCase(Locale.ROOT);if(lastData!=null&&tab!=0&&tab!=5)renderData();}
+            public void onTextChanged(CharSequence s,int st,int b,int c){filter=s.toString().toLowerCase(Locale.ROOT);if(lastData!=null&&tab!=0&&tab!=5&&tab!=7)renderData();}
             public void afterTextChanged(android.text.Editable e){}
         });
         body=column(); add(inner,body,4); root.addView(scroll(inner),new LinearLayout.LayoutParams(-1,0,1));
@@ -204,7 +204,7 @@ public final class MainActivity extends Activity {
         selectTab(0);
     }
     private void selectTab(int index) {
-        generation++; busy=false; tab=index; filter=""; lastData=null; lastLocations=new JSONArray(); search.setText(""); search.setVisibility(index==0||index==5?View.GONE:View.VISIBLE);
+        generation++; busy=false; tab=index; filter=""; lastData=null; lastLocations=new JSONArray(); search.setText(""); search.setVisibility(index==0||index==5||index==7?View.GONE:View.VISIBLE);
         pageTitle.setText(TABS[index]);pageTitle.setVisibility(index==0?View.GONE:View.VISIBLE); nav.removeAllViews();
         for(int i=0;i<TABS.length;i++){final int n=i; Button b=button(TABS[i],i==index,v->selectTab(n)); LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(46));p.rightMargin=dp(5);nav.addView(b,p);}
         body.removeAllViews(); line(body,"Loading secure admin data…",14,MUTED,false,14); reload(true);
@@ -216,8 +216,8 @@ public final class MainActivity extends Activity {
         worker.execute(()->{
             try {
                 Object data=request(PATHS[index],"GET",null,auth);
-                if(index==0&&!(data instanceof JSONObject))throw new IOException("Invalid statistics response");
-                if(index!=0&&!(data instanceof JSONArray))throw new IOException("Invalid records response");
+                if((index==0||index==7)&&!(data instanceof JSONObject))throw new IOException("Invalid statistics response");
+                if(index!=0&&index!=7&&!(data instanceof JSONArray))throw new IOException("Invalid records response");
                 JSONArray locations=new JSONArray(); String warning="";
                 if(index==3){try{locations=(JSONArray)request("/api/admin/locations","GET",null,auth);}catch(ApiFailure e){if(e.code==401||e.code==403)throw e;warning=" · Location data unavailable";}catch(Exception e){warning=" · Location data unavailable";}}
                 JSONArray incidents=new JSONArray();
@@ -231,6 +231,7 @@ public final class MainActivity extends Activity {
         if(lastData==null||body==null)return; body.removeAllViews();
         if(tab==0){overview((JSONObject)lastData);return;}
         if(tab==5){updates((JSONArray)lastData);return;}
+        if(tab==7){analytics((JSONObject)lastData);return;}
         JSONArray list=(JSONArray)lastData; int shown=0;
         for(int i=0;i<list.length();i++){
             JSONObject j=list.optJSONObject(i);if(j==null)continue;
@@ -254,11 +255,14 @@ public final class MainActivity extends Activity {
             }else if(tab==3){
                 line(c,j.optString("role","user").toUpperCase(Locale.ROOT),12,CYAN,true,0);line(c,j.optString("name","Unnamed account"),20,WHITE,true,7);details(c,"Email",j.optString("email"));details(c,"Phone",j.optString("phone"));
                 for(int k=0;k<lastLocations.length();k++){JSONObject loc=lastLocations.optJSONObject(k);if(loc!=null&&j.optString("uid").equals(loc.optString("uid"))){details(c,"Last update",loc.optString("updatedAt"));mapButton(c,loc);break;}}
+            }else if(tab==6){
+                line(c,"Last shared GPS position",16,WHITE,true,0);details(c,"Citizen",j.optString("uid"));details(c,"Last update",j.optString("updatedAt"));details(c,"Accuracy (m)",j.optString("accuracy"));mapButton(c,j);
             }else if(tab==4){
                 line(c,j.optString("serviceType","Call attempt").toUpperCase(Locale.ROOT),12,CYAN,true,0);line(c,j.optString("stationName","Emergency service"),18,WHITE,true,7);details(c,"Number",j.optString("stationPhone"));details(c,"Time",j.optString("timestamp"));details(c,"Citizen",j.optString("uid"));mapButton(c,j);
             }
         }
         if(shown==0){LinearLayout c=card(body);line(c,"No matching records",17,WHITE,true,0);line(c,"Records appear when submitted to the shared backend.",13,MUTED,false,8);}
+        if(tab==6)line(body,"Locations are last uploaded positions, not proof a citizen is currently online. Open Google Maps for navigation.",12,MUTED,false,16);
         if(tab==4)line(body,"These are logged call attempts, not proof of a connected call or dispatch.",12,MUTED,false,16);
         disclaimer();
     }
@@ -271,7 +275,16 @@ public final class MainActivity extends Activity {
         for(int i=0;i<recentIncidents.length()&&shown<5;i++){JSONObject j=recentIncidents.optJSONObject(i);if(j==null||!"active".equals(j.optString("status")))continue;shown++;LinearLayout c=card(body);c.setBackground(rounded(0xff101b2e,LINE,14));line(c,"⚠  SOS · High priority",14,RED,true,0);line(c,j.optString("message","Citizen assistance request"),15,WHITE,true,6);details(c,"Time",j.optString("timestamp"));c.setOnClickListener(v->selectTab(1));}
         if(shown==0)line(body,"No active incidents returned.",13,MUTED,false,10);
         add(body,button("View All Incidents  →",true,v->selectTab(1)),12);
-        line(body,"Operations",19,WHITE,true,18);add(body,button("Review citizen reports",false,v->selectTab(2)),10);add(body,button("View citizen locations",false,v->selectTab(3)),8);add(body,button("Send announcement",false,v->selectTab(5)),8);add(body,button("Open web dashboard",false,v->openWeb()),8);disclaimer();
+        line(body,"Operations",19,WHITE,true,18);add(body,button("Review citizen reports",false,v->selectTab(2)),10);add(body,button("Live Tracking · shared locations",false,v->selectTab(6)),8);add(body,button("Analytics · last 7 days",false,v->selectTab(7)),8);add(body,button("Send announcement",false,v->selectTab(5)),8);add(body,button("Open web dashboard",false,v->openWeb()),8);disclaimer();
+    }
+    private void analytics(JSONObject stats){
+        line(body,"Last 7 days · SOS requests",18,WHITE,true,12);
+        JSONArray days=stats.optJSONArray("alertsByDay"); int max=1,total=0;
+        if(days!=null)for(int i=0;i<days.length();i++){JSONObject d=days.optJSONObject(i);if(d!=null){int n=d.optInt("count");max=Math.max(max,n);total+=n;}}
+        LinearLayout c=card(body);line(c,String.valueOf(total),42,WHITE,true,0);
+        if(days==null||days.length()==0)line(c,"No daily breakdown returned.",13,MUTED,false,8);
+        else for(int i=0;i<days.length();i++){JSONObject d=days.optJSONObject(i);if(d==null)continue;int n=d.optInt("count");line(c,d.optString("date")+"  ·  "+n,12,MUTED,true,12);LinearLayout track=row();track.setBackground(rounded(0xff202a40,0,6));View bar=new View(this);bar.setBackground(rounded(PRIMARY,0,6));if(n>0)track.addView(bar,new LinearLayout.LayoutParams(0,dp(9),n));if(max>n)track.addView(new View(this),new LinearLayout.LayoutParams(0,dp(9),max-n));add(c,track,5);}
+        LinearLayout summary=card(body);line(summary,"Resolved SOS",14,GREEN,true,0);line(summary,stats.optString("resolvedAlerts","—"),31,WHITE,true,5);line(summary,"Active SOS",14,RED,true,12);line(summary,stats.optString("activeAlerts","—"),31,WHITE,true,5);disclaimer();
     }
     private void updates(JSONArray list){
         LinearLayout form=card(body);line(form,"Publish announcement",20,WHITE,true,0);

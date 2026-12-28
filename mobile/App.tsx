@@ -9,6 +9,7 @@ import HomeScreen from './src/screens/HomeScreen';
 import ComplaintScreen from './src/screens/ComplaintScreen';
 import EventScreen from './src/screens/EventScreen';
 import MapScreen from './src/screens/MapScreen';
+import NearbyScreen from './src/screens/NearbyScreen';
 import ReportsScreen from './src/screens/ReportsScreen';
 import ContactsScreen from './src/screens/ContactsScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
@@ -71,6 +72,7 @@ function AppNavigator() {
                         <Stack.Screen name="Contacts" component={ContactsScreen} />
                         <Stack.Screen name="Event" component={EventScreen} />
                         <Stack.Screen name="Map" component={MapScreen} />
+                        <Stack.Screen name="Nearby" component={NearbyScreen} />
                         <Stack.Screen name="Settings" component={SettingsScreen} />
                     </>
                 )}
