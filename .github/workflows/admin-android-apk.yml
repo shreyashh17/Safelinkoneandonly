@@ -39,6 +39,36 @@ jobs:
         run: npx expo prebuild --platform android --non-interactive --clean
       - name: Build standalone installable APK
         run: cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon --console plain
+      - name: Verify APK opens on Android emulator (capture runtime crashes)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 2048M
+          disk-size: 4096M
+          disable-animations: true
+          working-directory: admin-mobile
+          script: |
+            set -eu
+            APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)
+            test -n "$APK"
+            adb install -r "$APK"
+            adb shell am force-stop com.shreyashborikar.safelink.admin || true
+            adb logcat -c
+            adb shell monkey -p com.shreyashborikar.safelink.admin -c android.intent.category.LAUNCHER 1
+            sleep 18
+            echo "=== Activity ==="
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' || true
+            echo "=== App PID ==="
+            adb shell pidof com.shreyashborikar.safelink.admin || true
+            echo "=== Runtime crashes / ReactNativeJS ==="
+            adb logcat -d -v time | grep -E 'FATAL EXCEPTION|ReactNativeJS|AndroidRuntime|ExpoModulesCore|JavaScriptException' | tail -110 || true
+            if ! adb shell pidof com.shreyashborikar.safelink.admin >/dev/null; then
+              echo "ADMIN APP CRASHED OR EXITED AFTER LAUNCH"
+              exit 1
+            fi
+            echo "ADMIN APP LAUNCH HEALTHY"
       - name: Upload SafeLink Admin APK
         uses: actions/upload-artifact@v4
         with:
