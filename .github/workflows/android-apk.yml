@@ -21,6 +21,8 @@ jobs:
     env:
       EXPO_PUBLIC_API_URL: https://safelinkoneandonly-sree.onrender.com
       CI: '1'
+      GOOGLE_MAPS_ANDROID_KEY: ${{ secrets.GOOGLE_MAPS_CITIZEN_ANDROID_KEY }}
+      EXPO_PUBLIC_MAPS_ENABLED: ${{ secrets.GOOGLE_MAPS_CITIZEN_ANDROID_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,6 +34,8 @@ jobs:
           java-version: '17'
       - name: Install mobile dependencies
         run: npm install --include=dev --no-audit --no-fund
+      - name: Type-check Citizen app
+        run: npm run typecheck
       - name: Generate native Android project
         run: npx expo prebuild --platform android --non-interactive --clean
       - name: Create standalone APK
