@@ -41,3 +41,6 @@ An admin must already be provisioned via the backend's protected registration/up
 ## Important limits
 
 This is a **portfolio / training demo**, not a monitored emergency service. SOS and broadcasts must not be represented as confirmed emergency-service dispatch. Render free hosting can cold-start, internet connectivity is required, location information reflects the user's *last* update, and foreground realtime updates fall back to polling. Push notifications, field-operator acknowledgement workflow and guaranteed incident delivery are not implemented or tested. Real-world usage requires professional safety engineering and operational agreements.
+
+### Startup reliability (v1.1.1)
+The native Android build opts out of the React Native New Architecture supported by Expo SDK 53 to improve compatibility with older/OEM Android devices while investigating reported launch crashes. It uses static module imports and keeps a recovery screen for JavaScript render errors. The release APK is installed and opened by the GitHub Actions Android emulator test; do not distribute untested builds as verified working.

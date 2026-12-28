@@ -8,7 +8,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import {
   Admin, AlertItem, ApiError, Broadcast, CallLog, Citizen, Complaint, DashboardStats,
   Location, API_URL, clearToken, loadDashboard, publishAnnouncement,
-  resolveAlert, restoreSession, setupAdminAccount, signIn, updateComplaintStatus,
+  readToken, resolveAlert, restoreSession, setupAdminAccount, signIn, updateComplaintStatus,
 } from './src/api';
 import { C } from './src/theme';
 
@@ -340,7 +340,6 @@ function Console({ admin, onSignOut }: { admin: Admin; onSignOut: () => void }) 
     catch { /* Polling still works if WebSockets are unavailable. */ }
     const channel = socket;
     const auth = async () => {
-      const { readToken } = await import('./src/api');
       const token = await readToken();
       if (token && channel?.readyState === WebSocket.OPEN) channel.send(JSON.stringify({ type: 'auth', token }));
     };
