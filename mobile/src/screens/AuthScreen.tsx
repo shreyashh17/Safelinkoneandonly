@@ -63,7 +63,7 @@ export default function LoginScreen({ navigation }: any) {
                 <View style={styles.logoContainer}>
                     <Image source={require("../../assets/icon.png")} style={{width:84,height:84,borderRadius:22}}/>
                     <Text style={styles.appName}>SafeLink</Text>
-                    <Text style={styles.tagline}>Your connected safety space</Text>
+                    <Text style={styles.tagline}>Your Safety Companion</Text>
                 </View>
 
                 <View style={styles.card}>
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
     scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
     logoContainer: { alignItems: 'center', marginBottom: 28 },
     logoIcon: { fontSize: 58 },
-    appName: { fontSize: 36, fontWeight: '800', color: '#3B82F6', letterSpacing: 2 },
+    appName: { fontSize: 36, fontWeight: '800', color: '#fff', letterSpacing: -1 },
     tagline: { fontSize: 14, color: '#888', marginTop: 4 },
     card: {
         backgroundColor: '#0E1322',
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
         fontSize: 18,
     },
     button: {
-        backgroundColor: '#3B82F6',
+        backgroundColor: '#F0173D',
         borderRadius: 12,
         padding: 16,
         alignItems: 'center',

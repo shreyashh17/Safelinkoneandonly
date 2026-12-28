@@ -60,15 +60,15 @@ export default function MapScreen({ navigation }: any) {
         <View style={styles.container}>
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => navigation.goBack()}><Text style={styles.back}>← Back</Text></TouchableOpacity>
-                <Text style={styles.title}>Your Location</Text>
+                <Text style={styles.title}>Live Location</Text>
                 <TouchableOpacity onPress={refresh}><Text style={styles.refresh}>↻</Text></TouchableOpacity>
             </View>
 
             <ScrollView contentContainerStyle={styles.content}>
                 <View style={styles.mapCard}>
                     <Text style={styles.mapIcon}>🗺️</Text>
-                    <Text style={styles.mapHeading}>Explore with Google Maps</Text>
-                    <Text style={styles.helper}>View your current GPS position in Google Maps. This screen does not upload your location.</Text>
+                    <Text style={styles.mapHeading}>Your Current Location</Text>
+                    <Text style={styles.helper}>Open your actual GPS position in Google Maps. To share it with SafeLink admins, enable sharing on Home.</Text>
                     {loading ? <ActivityIndicator color="#3B82F6" style={{ marginVertical: 18 }} /> : (
                         location ? (
                             <>
@@ -117,9 +117,9 @@ const styles = StyleSheet.create({
     title: { color: '#fff', fontSize: 18, fontWeight: '700' },
     refresh: { color: '#3B82F6', fontSize: 24 },
     content: { padding: 20, paddingBottom: 50 },
-    mapCard: { backgroundColor: '#0E1322', padding: 24, alignItems: 'center', borderRadius: 20,
+    mapCard: { backgroundColor: '#0B1A30', padding: 24, alignItems: 'center', borderRadius: 20,
         borderWidth: 1, borderColor: '#263148', marginBottom: 30 },
-    mapIcon: { fontSize: 54, marginBottom: 14 },
+    mapIcon: { fontSize: 76, marginBottom: 14 },
     mapHeading: { fontSize: 20, color: '#fff', fontWeight: '800', textAlign: 'center' },
     helper: { color: '#A1ACC2', fontSize: 13, textAlign: 'center', lineHeight: 20, marginTop: 10 },
     coordinates: { color: '#fff', fontSize: 17, marginTop: 20, fontVariant: ['tabular-nums'] },
