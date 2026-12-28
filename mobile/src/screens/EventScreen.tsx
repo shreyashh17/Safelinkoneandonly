@@ -31,7 +31,7 @@ export default function EventScreen({ navigation }: any) {
 
     const contactSecurity = async (zone: Zone) => {
         if (!userLoc) { Alert.alert('Error', 'Could not get your location'); return; }
-        Alert.alert(`Contact Security – ${zone.name}`, 'Save a demo assistance request with your location? This does not contact real security.', [
+        Alert.alert(`Contact Security – ${zone.name}`, 'Submit an assistance request and your location to SafeLink? This does not contact an official security service.', [
             { text: 'Cancel', style: 'cancel' },
             {
                 text: 'Contact Now', onPress: async () => {
@@ -40,7 +40,7 @@ export default function EventScreen({ navigation }: any) {
                             zoneId: zone.id, message: 'User requests security assistance',
                             latitude: userLoc.latitude, longitude: userLoc.longitude,
                         });
-                        Alert.alert('✅ Sent', 'Demo request saved in SafeLink. No real security team was contacted.');
+                        Alert.alert('✅ Sent', 'Request saved in SafeLink. No official security response is confirmed.');
                     } catch { Alert.alert('Error', 'Failed to contact security'); }
                 },
             },
@@ -70,11 +70,11 @@ export default function EventScreen({ navigation }: any) {
                 <Text style={styles.bannerIcon}>🎭</Text>
                 <View style={{ flex: 1 }}>
                     <Text style={styles.bannerTitle}>Geofenced Safety Zones</Text>
-                    <Text style={styles.bannerSub}>Practice sending demo requests from a safety zone</Text>
+                    <Text style={styles.bannerSub}>Send requests from a configured safety zone</Text>
                 </View>
             </View>
 
-            {loading ? <ActivityIndicator color="#FF3B3B" style={{ marginTop: 40 }} /> : (
+            {loading ? <ActivityIndicator color="#3B82F6" style={{ marginTop: 40 }} /> : (
                 <FlatList
                     data={zones}
                     contentContainerStyle={{ padding: 16 }}
@@ -107,23 +107,23 @@ export default function EventScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#0A0E1A' },
+    container: { flex: 1, backgroundColor: '#070913' },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingTop: Platform.OS === 'ios' ? 60 : 40, borderBottomWidth: 1, borderBottomColor: '#1A1F35' },
-    back: { color: '#FF3B3B', fontSize: 16, fontWeight: '600' },
+    back: { color: '#3B82F6', fontSize: 16, fontWeight: '600' },
     headerTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
-    refresh: { color: '#FF3B3B', fontSize: 20, fontWeight: '700' },
-    banner: { flexDirection: 'row', alignItems: 'center', margin: 16, backgroundColor: '#151928', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#1E2438', gap: 12 },
+    refresh: { color: '#3B82F6', fontSize: 20, fontWeight: '700' },
+    banner: { flexDirection: 'row', alignItems: 'center', margin: 16, backgroundColor: '#0E1322', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#161C30', gap: 12 },
     bannerIcon: { fontSize: 32 },
     bannerTitle: { color: '#fff', fontWeight: '700', fontSize: 15 },
     bannerSub: { color: '#888', fontSize: 12, marginTop: 4 },
-    zoneCard: { backgroundColor: '#151928', borderRadius: 14, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#1E2438' },
+    zoneCard: { backgroundColor: '#0E1322', borderRadius: 14, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#161C30' },
     zoneCardActive: { borderColor: '#10B981', backgroundColor: '#0D2218' },
     zoneRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     zoneDot: { width: 10, height: 10, borderRadius: 5 },
     zoneName: { color: '#fff', fontWeight: '700', fontSize: 15 },
     zoneSub: { color: '#888', fontSize: 12, marginTop: 4 },
-    contactBtn: { backgroundColor: '#1E2438', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
-    contactBtnActive: { backgroundColor: '#FF3B3B' },
+    contactBtn: { backgroundColor: '#161C30', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
+    contactBtnActive: { backgroundColor: '#3B82F6' },
     contactBtnText: { color: '#fff', fontWeight: '600', fontSize: 12 },
     empty: { color: '#555', textAlign: 'center', marginTop: 40, fontSize: 15 },
 });

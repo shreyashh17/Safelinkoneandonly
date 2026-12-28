@@ -45,8 +45,8 @@ function AppNavigator() {
 
     if (loading) {
         return (
-            <View style={{ flex: 1, backgroundColor: '#0A0E1A', justifyContent: 'center', alignItems: 'center' }}>
-                <ActivityIndicator color="#FF3B3B" size="large" />
+            <View style={{ flex: 1, backgroundColor: '#070913', justifyContent: 'center', alignItems: 'center' }}>
+                <ActivityIndicator color="#3B82F6" size="large" />
             </View>
         );
     }
@@ -54,7 +54,7 @@ function AppNavigator() {
     return (
         <NavigationContainer>
             <Stack.Navigator
-                screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#0A0E1A' } }}
+                screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#070913' } }}
             >
                 {!user ? (
                     <>

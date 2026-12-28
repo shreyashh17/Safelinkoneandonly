@@ -60,10 +60,11 @@ export default function ComplaintScreen({ navigation }: any) {
     };
 
     const submitComplaint = async () => {
+        if (loading) return;
         if (!text.trim()) { Alert.alert('Error', 'Please describe your complaint'); return; }
         setLoading(true);
         try {
-            const loc = await getCurrentLocation().catch(() => ({ latitude: 0, longitude: 0 }));
+            const loc = await getCurrentLocation().catch(() => ({}));
             await api.post('/api/complaint/submit', { text, category, ...loc });
             setSubmitted(true);
         } catch (e: any) {
@@ -76,7 +77,7 @@ export default function ComplaintScreen({ navigation }: any) {
             <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
                 <Text style={{ fontSize: 64 }}>✅</Text>
                 <Text style={styles.successTitle}>Complaint Submitted</Text>
-                <Text style={styles.successSub}>Saved to the SafeLink demo dashboard. No emergency services were contacted.</Text>
+                <Text style={styles.successSub}>Your report was saved to SafeLink. Review status is available on Home. Official emergency services were not contacted.</Text>
                 <TouchableOpacity style={styles.button} onPress={() => { setSubmitted(false); setText(''); setTranscript(''); }}>
                     <Text style={styles.buttonText}>Submit Another</Text>
                 </TouchableOpacity>
@@ -110,7 +111,7 @@ export default function ComplaintScreen({ navigation }: any) {
                         <Text style={styles.recordIcon}>{isRecording ? '⏹️' : '🎙️'}</Text>
                         <Text style={styles.recordText}>{isRecording ? 'Tap to Stop' : 'Tap to Record'}</Text>
                     </TouchableOpacity>
-                    {loading && <ActivityIndicator color="#FF3B3B" style={{ marginTop: 12 }} />}
+                    {loading && <ActivityIndicator color="#3B82F6" style={{ marginTop: 12 }} />}
                     {transcript ? <Text style={styles.transcriptText}>🤖 Transcript: "{transcript}"</Text> : null}
                 </View>
 
@@ -130,24 +131,24 @@ export default function ComplaintScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#0A0E1A' },
+    container: { flex: 1, backgroundColor: '#070913' },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingTop: Platform.OS === 'ios' ? 60 : 40, borderBottomWidth: 1, borderBottomColor: '#1A1F35' },
-    back: { color: '#FF3B3B', fontSize: 16, fontWeight: '600' },
+    back: { color: '#3B82F6', fontSize: 16, fontWeight: '600' },
     headerTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
     scroll: { padding: 20, paddingBottom: 40 },
     label: { color: '#aaa', fontSize: 13, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 },
-    chip: { paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#151928', borderRadius: 20, marginRight: 8, borderWidth: 1, borderColor: '#1E2438' },
-    chipActive: { backgroundColor: '#FF3B3B', borderColor: '#FF3B3B' },
+    chip: { paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#0E1322', borderRadius: 20, marginRight: 8, borderWidth: 1, borderColor: '#161C30' },
+    chipActive: { backgroundColor: '#3B82F6', borderColor: '#3B82F6' },
     chipText: { color: '#888', fontWeight: '600' },
     chipTextActive: { color: '#fff' },
-    recorderCard: { backgroundColor: '#151928', borderRadius: 16, padding: 20, marginBottom: 20, alignItems: 'center', borderWidth: 1, borderColor: '#1E2438' },
-    recordBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#1E2438', padding: 14, borderRadius: 12, gap: 10 },
-    recordBtnActive: { backgroundColor: '#FF3B3B33', borderWidth: 1, borderColor: '#FF3B3B' },
+    recorderCard: { backgroundColor: '#0E1322', borderRadius: 16, padding: 20, marginBottom: 20, alignItems: 'center', borderWidth: 1, borderColor: '#161C30' },
+    recordBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#161C30', padding: 14, borderRadius: 12, gap: 10 },
+    recordBtnActive: { backgroundColor: '#3B82F633', borderWidth: 1, borderColor: '#3B82F6' },
     recordIcon: { fontSize: 24 },
     recordText: { color: '#fff', fontWeight: '600', fontSize: 15 },
     transcriptText: { color: '#10B981', fontSize: 13, marginTop: 12, textAlign: 'center', fontStyle: 'italic' },
-    textArea: { backgroundColor: '#151928', borderRadius: 14, padding: 16, color: '#fff', fontSize: 15, minHeight: 120, borderWidth: 1, borderColor: '#1E2438', marginBottom: 20 },
-    button: { backgroundColor: '#FF3B3B', borderRadius: 12, padding: 16, alignItems: 'center' },
+    textArea: { backgroundColor: '#0E1322', borderRadius: 14, padding: 16, color: '#fff', fontSize: 15, minHeight: 120, borderWidth: 1, borderColor: '#161C30', marginBottom: 20 },
+    button: { backgroundColor: '#3B82F6', borderRadius: 12, padding: 16, alignItems: 'center' },
     buttonText: { color: '#fff', fontWeight: '700', fontSize: 16 },
     successTitle: { fontSize: 22, fontWeight: '700', color: '#fff', marginTop: 16 },
     successSub: { color: '#888', marginTop: 8, textAlign: 'center', paddingHorizontal: 40, marginBottom: 32 },
