@@ -2,7 +2,7 @@
   "expo": {
     "name": "SafeLink",
     "slug": "safelink",
-    "version": "1.2.0",
+    "version": "1.5.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "splash": {
@@ -33,7 +33,7 @@
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.SEND_SMS"
       ],
-      "versionCode": 3
+      "versionCode": 6
     },
     "extra": {},
     "plugins": [

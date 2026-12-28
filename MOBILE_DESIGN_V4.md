@@ -1,0 +1,3 @@
+# SafeLink mobile design v4
+
+Citizen 1.4.0 / Admin 2.3.0. Website-derived dark palette, blue routine actions, red emergency emphasis, improved contrast and navigation, original logo retained. Citizen home emphasizes emergency action, GPS and trusted contacts; report and profile screens use the same visual language. Admin prioritizes active SOS, promotes locations in navigation, and keeps explicit acknowledgement/closure. Existing API endpoints and consent model are retained. Embedded Google Maps requires configured Android key; external Google Maps links remain available. No official emergency dispatch is implied. Validate CI, physical device layout/font scaling, and authenticated two-device SOS and GPS flows before operational use.

@@ -1,3 +1,5 @@
+import WebBackdrop from '../components/WebBackdrop';
+import {theme} from '../theme';
 import React, { useState, useRef } from 'react';
 import {
     View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView,
@@ -86,14 +88,14 @@ export default function ComplaintScreen({ navigation }: any) {
     }
 
     return (
-        <View style={styles.container}>
+        <View style={styles.container}><WebBackdrop/>
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => navigation.goBack()}><Text style={styles.back}>← Back</Text></TouchableOpacity>
-                <Text style={styles.headerTitle}>File a Complaint</Text>
+                <Text style={styles.headerTitle}>New report</Text>
                 <View style={{ width: 60 }} />
             </View>
             <ScrollView contentContainerStyle={styles.scroll}>
-                {/* Category */}
+                <View style={styles.intro}><Text style={styles.kicker}>REPORT / ASSISTANCE</Text><Text style={styles.introTitle}>Tell us what happened.</Text><Text style={styles.introCopy}>Choose a category and describe the issue. For immediate danger, call 112.</Text></View>{/* Category */}
                 <Text style={styles.label}>Category</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 20 }}>
                     {CATEGORIES.map((c) => (
@@ -131,25 +133,26 @@ export default function ComplaintScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#070913' },
-    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingTop: Platform.OS === 'ios' ? 60 : 40, borderBottomWidth: 1, borderBottomColor: '#1A1F35' },
-    back: { color: '#3B82F6', fontSize: 16, fontWeight: '600' },
+    intro:{backgroundColor:theme.surface,borderColor:theme.borderStrong,borderWidth:1,borderRadius:20,padding:18,marginBottom:22},kicker:{color:theme.blueText,fontSize:11,fontWeight:'800',letterSpacing:1},introTitle:{color:theme.text,fontSize:23,fontWeight:'900',marginTop:8},introCopy:{color:theme.muted,fontSize:13,lineHeight:20,marginTop:8},
+    container: { flex: 1, backgroundColor: theme.bg },
+    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingTop: Platform.OS === 'ios' ? 60 : 40, borderBottomWidth: 1, borderBottomColor: theme.borderStrong },
+    back: { color: theme.blueText, fontSize: 16, fontWeight: '600' },
     headerTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
     scroll: { padding: 20, paddingBottom: 40 },
-    label: { color: '#aaa', fontSize: 13, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 },
-    chip: { paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#0E1322', borderRadius: 20, marginRight: 8, borderWidth: 1, borderColor: '#161C30' },
-    chipActive: { backgroundColor: '#3B82F6', borderColor: '#3B82F6' },
-    chipText: { color: '#888', fontWeight: '600' },
+    label: { color: theme.muted, fontSize: 13, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 },
+    chip: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface, borderRadius: 20, marginRight: 8, borderWidth: 1, borderColor: theme.surface2 },
+    chipActive: { backgroundColor: theme.blueSolid, borderColor: '#477DFF' },
+    chipText: { color: theme.muted, fontWeight: '600' },
     chipTextActive: { color: '#fff' },
-    recorderCard: { backgroundColor: '#0E1322', borderRadius: 16, padding: 20, marginBottom: 20, alignItems: 'center', borderWidth: 1, borderColor: '#161C30' },
-    recordBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#161C30', padding: 14, borderRadius: 12, gap: 10 },
-    recordBtnActive: { backgroundColor: '#3B82F633', borderWidth: 1, borderColor: '#3B82F6' },
+    recorderCard: { backgroundColor: theme.surface, borderRadius: 16, padding: 20, marginBottom: 20, alignItems: 'center', borderWidth: 1, borderColor: theme.surface2 },
+    recordBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surface2, padding: 14, borderRadius: 12, gap: 10 },
+    recordBtnActive: { backgroundColor: '#3B82F633', borderWidth: 1, borderColor: '#477DFF' },
     recordIcon: { fontSize: 24 },
     recordText: { color: '#fff', fontWeight: '600', fontSize: 15 },
-    transcriptText: { color: '#10B981', fontSize: 13, marginTop: 12, textAlign: 'center', fontStyle: 'italic' },
-    textArea: { backgroundColor: '#0E1322', borderRadius: 14, padding: 16, color: '#fff', fontSize: 15, minHeight: 120, borderWidth: 1, borderColor: '#161C30', marginBottom: 20 },
-    button: { backgroundColor: '#3B82F6', borderRadius: 12, padding: 16, alignItems: 'center' },
+    transcriptText: { color: theme.green, fontSize: 13, marginTop: 12, textAlign: 'center', fontStyle: 'italic' },
+    textArea: { backgroundColor: theme.surface, borderRadius: 14, padding: 16, color: '#fff', fontSize: 15, minHeight: 120, borderWidth: 1, borderColor: theme.surface2, marginBottom: 20 },
+    button: { backgroundColor: theme.blueSolid, borderRadius: 12, padding: 16, alignItems: 'center' },
     buttonText: { color: '#fff', fontWeight: '700', fontSize: 16 },
     successTitle: { fontSize: 22, fontWeight: '700', color: '#fff', marginTop: 16 },
-    successSub: { color: '#888', marginTop: 8, textAlign: 'center', paddingHorizontal: 40, marginBottom: 32 },
+    successSub: { color: theme.muted, marginTop: 8, textAlign: 'center', paddingHorizontal: 40, marginBottom: 32 },
 });
