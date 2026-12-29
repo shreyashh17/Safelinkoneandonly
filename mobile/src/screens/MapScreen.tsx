@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
     View, Text, StyleSheet, TouchableOpacity, ActivityIndicator,
-    Platform, ScrollView, Linking, Alert,
+    Platform, ScrollView, Linking, Alert, AppState,
 } from 'react-native';
-import { getCurrentLocation, getDistanceMeters } from '../services/location';
+import {useFocusEffect} from '@react-navigation/native';
+import { getCurrentLocation, getDistanceMeters, startLocationTracking, stopLocationTracking } from '../services/location';
 import api from '../services/api';
 
 interface Zone {
@@ -23,6 +24,11 @@ export default function MapScreen({ navigation }: any) {
     const [zones, setZones] = useState<Zone[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [sharing,setSharing]=useState(false),[starting,setStarting]=useState(false),[delivery,setDelivery]=useState('');
+    const active=useRef(false),requested=useRef(false);
+    const stop=useCallback(()=>{requested.current=false;stopLocationTracking();setSharing(false);setStarting(false)},[]);
+    useFocusEffect(useCallback(()=>{active.current=true;const sub=AppState.addEventListener('change',state=>{if(state!=='active')stop()});return()=>{active.current=false;sub.remove();stop()}},[stop]));
+    const begin=()=>Alert.alert('Share GPS with SafeLink?','Authorized administrators can see your shared position while this screen is open. Last uploaded positions remain in records.',[{text:'Cancel'},{text:'Share',onPress:async()=>{if(requested.current)return;requested.current=true;setStarting(true);setDelivery('Waiting for GPS upload…');try{const ok=await startLocationTracking(p=>{if(active.current&&requested.current)setLocation(p)},ok=>{if(active.current&&requested.current)setDelivery(ok?'Last upload '+new Date().toLocaleTimeString('en-IN'):'Upload not confirmed')});if(!ok||!requested.current){stop();if(active.current)setDelivery('Location sharing unavailable');return}if(active.current)setSharing(true)}catch{stop();if(active.current)setDelivery('Location sharing unavailable')}finally{if(active.current)setStarting(false)}}}]);
 
     const refresh = async () => {
         setLoading(true);
@@ -60,15 +66,15 @@ export default function MapScreen({ navigation }: any) {
         <View style={styles.container}>
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => navigation.goBack()}><Text style={styles.back}>← Back</Text></TouchableOpacity>
-                <Text style={styles.title}>Your Location</Text>
+                <Text style={styles.title}>Live Location</Text>
                 <TouchableOpacity onPress={refresh}><Text style={styles.refresh}>↻</Text></TouchableOpacity>
             </View>
 
             <ScrollView contentContainerStyle={styles.content}>
                 <View style={styles.mapCard}>
                     <Text style={styles.mapIcon}>🗺️</Text>
-                    <Text style={styles.mapHeading}>Explore with Google Maps</Text>
-                    <Text style={styles.helper}>View your current GPS position in Google Maps. This screen does not upload your location.</Text>
+                    <Text style={styles.mapHeading}>Your Current Location</Text>
+                    <Text style={styles.helper}>Open your actual GPS position in Google Maps or choose to share it with authorized SafeLink admins.</Text>
                     {loading ? <ActivityIndicator color="#3B82F6" style={{ marginVertical: 18 }} /> : (
                         location ? (
                             <>
@@ -81,6 +87,9 @@ export default function MapScreen({ navigation }: any) {
                     )}
                 </View>
 
+                <TouchableOpacity style={[styles.primaryButton,{backgroundColor:sharing?'#B91C32':'#3882F6',marginTop:0,marginBottom:10}]} disabled={starting} onPress={sharing?stop:begin}><Text style={styles.primaryText}>{starting?'Starting GPS…':sharing?'Stop Live Location Sharing':'Share Live Location'}</Text></TouchableOpacity>
+                {!!delivery&&<Text style={styles.helper}>{delivery}</Text>}
+                <TouchableOpacity style={[styles.primaryButton,{marginBottom:24}]} onPress={()=>navigation.navigate('Nearby')}><Text style={styles.primaryText}>Nearby Services →</Text></TouchableOpacity>
                 <Text style={styles.sectionTitle}>SafeLink safety zones</Text>
                 <Text style={styles.helper}>Zones below are created inside SafeLink. They are not official emergency response areas.</Text>
                 {zones.length === 0 && !loading && (
@@ -117,9 +126,9 @@ const styles = StyleSheet.create({
     title: { color: '#fff', fontSize: 18, fontWeight: '700' },
     refresh: { color: '#3B82F6', fontSize: 24 },
     content: { padding: 20, paddingBottom: 50 },
-    mapCard: { backgroundColor: '#0E1322', padding: 24, alignItems: 'center', borderRadius: 20,
+    mapCard: { backgroundColor: '#0B1A30', padding: 24, alignItems: 'center', borderRadius: 20,
         borderWidth: 1, borderColor: '#263148', marginBottom: 30 },
-    mapIcon: { fontSize: 54, marginBottom: 14 },
+    mapIcon: { fontSize: 76, marginBottom: 14 },
     mapHeading: { fontSize: 20, color: '#fff', fontWeight: '800', textAlign: 'center' },
     helper: { color: '#A1ACC2', fontSize: 13, textAlign: 'center', lineHeight: 20, marginTop: 10 },
     coordinates: { color: '#fff', fontSize: 17, marginTop: 20, fontVariant: ['tabular-nums'] },

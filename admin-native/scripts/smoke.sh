@@ -11,6 +11,12 @@ sleep 8
 adb shell pidof "$APP"
 adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep "$APP"
 adb shell uiautomator dump /sdcard/safelink-ui.xml
+adb shell cat /sdcard/safelink-ui.xml | grep -q 'Admin Login'
+adb pull /sdcard/safelink-ui.xml /tmp/safelink-ui.xml
+read -r X Y < <(python3 -c 'import xml.etree.ElementTree as E,re; root=E.parse("/tmp/safelink-ui.xml"); node=next(n for n in root.iter("node") if "Admin Login" in n.attrib.get("text","")); a,b,c,d=map(int,re.findall(r"\d+",node.attrib["bounds"])); print((a+c)//2,(b+d)//2)')
+adb shell input tap "$X" "$Y"
+sleep 2
+adb shell uiautomator dump /sdcard/safelink-ui.xml
 adb shell cat /sdcard/safelink-ui.xml | grep -q 'Administrator sign in'
 adb shell cat /sdcard/safelink-ui.xml | grep -q 'Sign in securely'
 adb shell screencap -p /sdcard/safelink-admin-startup.png

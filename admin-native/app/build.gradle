@@ -6,11 +6,13 @@ android {
         applicationId 'com.shreyashborikar.safelink.admin'
         minSdk 23
         targetSdk 34
-        versionCode 6
-        versionName '2.1.0'
+        versionCode 11
+        versionName '2.6.0'
     }
     buildTypes {
         release { minifyEnabled false; signingConfig signingConfigs.debug }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
+
+dependencies { implementation 'com.squareup.okhttp3:okhttp:4.12.0' }

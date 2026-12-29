@@ -2,12 +2,13 @@
   "expo": {
     "name": "SafeLink",
     "slug": "safelink",
-    "version": "1.2.0",
+    "version": "1.6.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "splash": {
       "resizeMode": "contain",
-      "backgroundColor": "#070913"
+      "backgroundColor": "#070913",
+      "image": "./assets/icon.png"
     },
     "ios": {
       "supportsTablet": false,
@@ -33,7 +34,7 @@
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.SEND_SMS"
       ],
-      "versionCode": 3
+      "versionCode": 7
     },
     "extra": {},
     "plugins": [

@@ -1,61 +1,6 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Text, Image, StyleSheet, Animated, StatusBar } from 'react-native';
-
-export default function SplashScreen({ navigation }: any) {
-    const logoScale = useRef(new Animated.Value(0.3)).current;
-    const logoOpacity = useRef(new Animated.Value(0)).current;
-    const textOpacity = useRef(new Animated.Value(0)).current;
-    const taglineOpacity = useRef(new Animated.Value(0)).current;
-
-    useEffect(() => {
-        Animated.sequence([
-            Animated.parallel([
-                Animated.spring(logoScale, { toValue: 1, friction: 4, tension: 60, useNativeDriver: true }),
-                Animated.timing(logoOpacity, { toValue: 1, duration: 500, useNativeDriver: true }),
-            ]),
-            Animated.timing(textOpacity, { toValue: 1, duration: 400, useNativeDriver: true }),
-            Animated.timing(taglineOpacity, { toValue: 1, duration: 400, useNativeDriver: true }),
-        ]).start(() => {
-            setTimeout(() => navigation.replace('Auth'), 1200);
-        });
-    }, []);
-
-    return (
-        <View style={styles.container}>
-            <StatusBar barStyle="light-content" backgroundColor="#070913" />
-            <Animated.View style={[styles.logoWrap, { transform: [{ scale: logoScale }], opacity: logoOpacity }]}>
-                <View style={styles.shieldOuter}>
-                    <View style={styles.shieldInner}>
-                        <Image source={require("../../assets/icon.png")} style={{width:96,height:96,borderRadius:24}}/>
-                    </View>
-                </View>
-            </Animated.View>
-            <Animated.Text style={[styles.appName, { opacity: textOpacity }]}>SafeLink</Animated.Text>
-            <Animated.Text style={[styles.tagline, { opacity: taglineOpacity }]}>
-                Location · Alerts · Safety{'\n'}Connected safety requests
-            </Animated.Text>
-            <View style={styles.footer}>
-                <View style={styles.dot} /><View style={[styles.dot, styles.dotActive]} /><View style={styles.dot} />
-            </View>
-        </View>
-    );
+import React from 'react';
+import {View,Text,Image,TouchableOpacity,StyleSheet,StatusBar} from 'react-native';
+export default function SplashScreen({navigation}:any){
+return <View style={s.root}><StatusBar barStyle="light-content" backgroundColor="#070913"/><View style={s.brand}><Image source={require('../../assets/icon.png')} style={s.logo}/><Text style={s.title}>SafeLink</Text><Text style={s.tag}>Your Safety Companion{'\n'}Anytime, Anywhere.</Text></View><View style={s.horizon}><View style={s.glow}/><View style={s.ridge}/><View style={s.ridge2}/></View><View style={s.footer}><TouchableOpacity accessibilityRole="button" style={s.button} onPress={()=>navigation.navigate('Auth')}><Text style={s.buttonText}>Get Started →</Text></TouchableOpacity><TouchableOpacity onPress={()=>navigation.navigate('Auth')}><Text style={s.login}>Already have an account? <Text style={{color:'#38BDF8',fontWeight:'800'}}>Login</Text></Text></TouchableOpacity><Text style={s.dots}>━ ━ ━</Text></View></View>
 }
-
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#070913', alignItems: 'center', justifyContent: 'center' },
-    logoWrap: { marginBottom: 32 },
-    shieldOuter: {
-        width: 140, height: 140, borderRadius: 70, backgroundColor: '#3B82F622',
-        alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#3B82F644',
-    },
-    shieldInner: {
-        width: 100, height: 100, borderRadius: 50, backgroundColor: '#3B82F633',
-        alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#3B82F6',
-    },
-    shieldIcon: { fontSize: 48 },
-    appName: { fontSize: 42, fontWeight: '900', color: '#3B82F6', letterSpacing: 4, marginBottom: 12 },
-    tagline: { fontSize: 14, color: '#888', textAlign: 'center', lineHeight: 22 },
-    footer: { position: 'absolute', bottom: 60, flexDirection: 'row', gap: 8 },
-    dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#333' },
-    dotActive: { backgroundColor: '#3B82F6', width: 24 },
-});
+const s=StyleSheet.create({root:{flex:1,backgroundColor:'#070913',justifyContent:'space-between',paddingHorizontal:24,paddingTop:70,paddingBottom:35,overflow:'hidden'},brand:{alignItems:'center',zIndex:2},logo:{width:130,height:130,resizeMode:'contain'},title:{fontSize:46,fontWeight:'900',color:'#fff',marginTop:8,letterSpacing:-1},tag:{fontSize:16,lineHeight:24,color:'#E2E8F0',textAlign:'center',marginTop:18},horizon:{flex:1,overflow:'hidden',marginHorizontal:-24,justifyContent:'center'},glow:{position:'absolute',left:'-20%',right:'-20%',top:'34%',height:150,borderRadius:120,backgroundColor:'#4F234B',opacity:.75},ridge:{position:'absolute',width:280,height:210,left:-55,top:'40%',backgroundColor:'#101D36',transform:[{rotate:'35deg'}],borderRadius:25},ridge2:{position:'absolute',width:320,height:230,right:-95,top:'42%',backgroundColor:'#0A1326',transform:[{rotate:'-32deg'}],borderRadius:24},footer:{zIndex:2},button:{backgroundColor:'#F0173D',borderWidth:1,borderColor:'#FF6378',borderRadius:16,padding:18,alignItems:'center'},buttonText:{color:'#fff',fontWeight:'900',fontSize:17},login:{color:'#C9D3E3',textAlign:'center',marginTop:18,fontSize:13},dots:{textAlign:'center',color:'#3882F6',marginTop:24}});
