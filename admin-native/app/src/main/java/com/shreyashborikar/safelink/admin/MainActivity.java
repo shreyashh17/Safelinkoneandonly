@@ -52,7 +52,38 @@ public final class MainActivity extends Activity {
     private JSONArray recentIncidents = new JSONArray(), mapZones=new JSONArray(), density=new JSONArray();
     private final OkHttpClient socketClient=new OkHttpClient.Builder().pingInterval(25,TimeUnit.SECONDS).build();
     private WebSocket socket;
-    private TextView liveStatus, alarmBanner;
+    private TextView liveStatus, alarmBanner, activeBadge;
+    private final ExecutorService alertWorker=Executors.newSingleThreadExecutor();
+    private boolean alertBusy=false, alertBaseline=false;
+    private int sessionEpoch=0;
+    private String draftTitle="",draftMessage="",draftArea="";
+    private int draftSeverity=1;
+    private void refreshAlertBadge(){
+        if(!visible||destroyed||token.isEmpty()||alertBusy)return;
+        alertBusy=true;final String auth=token;final int epoch=sessionEpoch;
+        alertWorker.execute(()->{try{
+            Object result=request("/api/admin/alerts","GET",null,auth);
+            if(!(result instanceof JSONArray))throw new IOException("Invalid alert response");
+            JSONArray items=(JSONArray)result;
+            main(()->{if(epoch!=sessionEpoch)return;alertBusy=false;int count=0;boolean newSOS=false;
+                for(int i=0;i<items.length();i++){JSONObject item=items.optJSONObject(i);if(item==null||!"active".equals(item.optString("status")))continue;count++;String id=item.optString("id");if(!id.isEmpty()&&notified.add(id)&&alertBaseline)newSOS=true;}
+                alertBaseline=true;if(activeBadge!=null){activeBadge.setText(count+" ACTIVE SOS · View alerts");activeBadge.setTextColor(count>0?RED:GREEN);}
+                if(newSOS&&visible)showAlarm();
+            });
+        }catch(Exception e){main(()->{if(epoch!=sessionEpoch)return;alertBusy=false;if(activeBadge!=null){activeBadge.setText("SOS count unavailable · tap to retry");activeBadge.setTextColor(MUTED);}});}});
+    }
+    private void clearDraft(){draftTitle="";draftMessage="";draftArea="";draftSeverity=1;}
+    private interface DraftChange {void changed(String value);}
+    private void watchDraft(EditText field,DraftChange cb){field.addTextChangedListener(new android.text.TextWatcher(){
+        public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+        public void onTextChanged(CharSequence s,int start,int before,int count){cb.changed(s.toString());}
+        public void afterTextChanged(android.text.Editable e){}
+    });}
+    private static boolean joinedThisWeek(String value){
+        for(String pattern:new String[]{"yyyy-MM-dd'T'HH:mm:ss.SSSXXX","yyyy-MM-dd'T'HH:mm:ssXXX","yyyy-MM-dd"}){
+            try{java.text.SimpleDateFormat fmt=new java.text.SimpleDateFormat(pattern,Locale.US);fmt.setTimeZone(TimeZone.getTimeZone("UTC"));fmt.setLenient(false);java.text.ParsePosition pos=new java.text.ParsePosition(0);Date date=fmt.parse(value,pos);if(date==null||pos.getIndex()!=value.length())continue;long age=System.currentTimeMillis()-date.getTime();return age>=0&&age<7L*86400000L;}catch(Exception ignored){}
+        }return false;
+    }
     private String stateFilter="all";
     private boolean streamReady=false, mapEnabled=false, pickZone=false, mutation=false;
     private OperationsMap operationsMap;
@@ -68,9 +99,10 @@ public final class MainActivity extends Activity {
             @Override public void onOpen(WebSocket ws,Response response){ws.send(new JSONObject(java.util.Collections.singletonMap("type","auth")).toString().replace("}",",\"token\":"+JSONObject.quote(auth)+"}"));}
             @Override public void onMessage(WebSocket ws,String text){main(()->{if(socket!=ws||!auth.equals(token)||!visible)return;try{
                 JSONObject msg=new JSONObject(text);String type=msg.optString("type");JSONObject p=msg.optJSONObject("payload");
-                if("connected".equals(type)){streamReady=true;streamLabel();return;}
+                if("connected".equals(type)){streamReady=true;streamLabel();refreshAlertBadge();return;}
                 if(!streamReady)return;
-                if("SOS_ALERT".equals(type)&&p!=null){String id=p.optString("id");if(!id.isEmpty()&&notified.add(id)){if(notified.size()>500)notified.remove(notified.iterator().next());showAlarm();}}
+                if("SOS_ALERT".equals(type)&&p!=null){String id=p.optString("id");if(!id.isEmpty()&&notified.add(id)){showAlarm();}}
+                if(Arrays.asList("SOS_ALERT","ALERT_RESOLVED","ALERT_ACKNOWLEDGED").contains(type))refreshAlertBadge();
                 if(Arrays.asList("SOS_ALERT","LOCATION_UPDATE","NEW_COMPLAINT","EMERGENCY_CALL","GOV_ALERT","ALERT_ACKNOWLEDGED","ALERT_RESOLVED","COMPLAINT_UPDATED").contains(type)&&!busy&&tab!=5&&tab!=8)reload(false);
             }catch(Exception ignored){}});}
             @Override public void onFailure(WebSocket ws,Throwable t,Response r){main(()->lost(ws));}
@@ -85,7 +117,7 @@ public final class MainActivity extends Activity {
     private final Runnable polling = new Runnable() {
         @Override public void run() {
             if (!visible || destroyed) return;
-            if (!token.isEmpty() && tab != 5 && tab != 8 && !busy) reload(false);
+            if (!token.isEmpty()) { refreshAlertBadge(); if(tab != 5 && tab != 8 && !busy) reload(false); }
             handler.postDelayed(this, 15000);
         }
     };
@@ -101,11 +133,11 @@ public final class MainActivity extends Activity {
         super.onResume();
         visible = true;
         handler.removeCallbacks(polling);
-        if (!token.isEmpty()) {connectStream(); if(tab!=5&&tab!=8)reload(false);}
+        if (!token.isEmpty()) {connectStream(); refreshAlertBadge(); if(tab!=5&&tab!=8)reload(false);}
         handler.postDelayed(polling, 15000);
     }
     @Override protected void onPause() { visible = false; stopStream(); handler.removeCallbacks(polling); super.onPause(); }
-    @Override protected void onDestroy() { destroyed = true; stopStream(); handler.removeCallbacksAndMessages(null); socketClient.dispatcher().executorService().shutdown(); socketClient.connectionPool().evictAll(); worker.shutdownNow(); super.onDestroy(); }
+    @Override protected void onDestroy() { destroyed = true; stopStream(); handler.removeCallbacksAndMessages(null); socketClient.dispatcher().executorService().shutdown(); socketClient.connectionPool().evictAll(); worker.shutdownNow(); alertWorker.shutdownNow(); super.onDestroy(); }
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     private GradientDrawable rounded(int fill, int border, int radius) {
         GradientDrawable d = new GradientDrawable();
@@ -162,7 +194,7 @@ public final class MainActivity extends Activity {
         TextView note=text("Authorized administrators only",12,MUTED,false);note.setGravity(Gravity.CENTER);add(c,note,12);
     }
     private void showLogin(int mode) {
-        stopStream(); notified.clear(); mutation=false; mapEnabled=false; pickZone=false; operationsMap=null; generation++; token=""; name=""; busy=false; lastData=null; lastLocations=new JSONArray();
+        stopStream(); sessionEpoch++; alertBusy=false;alertBaseline=false;activeBadge=null;clearDraft();notified.clear(); mutation=false; mapEnabled=false; pickZone=false; operationsMap=null; generation++; token=""; name=""; busy=false; lastData=null; lastLocations=new JSONArray();
         base();
         LinearLayout c=column(); padding(c,22,26); root.addView(scroll(c),new LinearLayout.LayoutParams(-1,0,1));
         ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.safelink_logo); logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -208,7 +240,7 @@ public final class MainActivity extends Activity {
         } else add(form,button("Back to administrator sign in",false,v->showLogin(0)),10);
         add(c,button("Check server connection",false,v->checkHealth(feedback,gen)),12);
         add(c,button("Open web admin portal",false,v->openWeb()),8);
-        line(c,"SAFELINK ADMIN • VERSION 2.5.0\nIndependent safety platform. Not connected to official emergency dispatch.",12,MUTED,false,22);
+        line(c,"SAFELINK ADMIN • VERSION 2.6.0\nIndependent safety platform. Not connected to official emergency dispatch.",12,MUTED,false,22);
     }
     private void checkHealth(TextView feedback,int gen) {
         if(busy)return; busy=true; feedback.setText("Checking SafeLink server…");
@@ -224,14 +256,15 @@ public final class MainActivity extends Activity {
         base();
         LinearLayout header=row(); padding(header,16,12);
         ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.safelink_logo);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(dp(42),dp(42));logoParams.rightMargin=dp(10);header.addView(logo,logoParams);
-        LinearLayout brand=column(); line(brand,"Command Center",21,WHITE,true,0); line(brand,"Real-time safety operations",12,MUTED,false,3);
+        LinearLayout brand=column(); line(brand,"Command Center",21,WHITE,true,0); line(brand,name.isEmpty()?"Administrator":name,12,MUTED,false,3);
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
         header.addView(button("Exit",false,v->confirm("Sign out?","Your session is held only in memory.",()->showLogin(0))),new LinearLayout.LayoutParams(dp(72),dp(45))); add(root,header,0);
         alarmBanner=text("NEW SOS ALERT · Open Live Alerts →",15,WHITE,true);padding(alarmBanner,15,14);alarmBanner.setBackground(rounded(PRIMARY,0,12));alarmBanner.setVisibility(View.GONE);alarmBanner.setOnClickListener(v->{alarmBanner.setVisibility(View.GONE);selectTab(1);});add(root,alarmBanner,0);
+        activeBadge=text("Checking active SOS…",13,MUTED,true);padding(activeBadge,16,8);activeBadge.setOnClickListener(v->{selectTab(1);refreshAlertBadge();});add(root,activeBadge,0);
         LinearLayout inner=column(); padding(inner,16,12);
         pageTitle=text("Dashboard",21,WHITE,true); add(inner,pageTitle,0);
         status=text("Connecting to shared SafeLink API…",12,MUTED,false); add(inner,status,6); liveStatus=text("",12,CYAN,true);add(inner,liveStatus,6);streamLabel();
-        add(inner,button("Refresh data",false,v->reload(true)),10);
+        add(inner,button("Refresh data",false,v->{reload(true);refreshAlertBadge();}),10);
         search=field(inner,"FILTER THIS SECTION","Search records",InputType.TYPE_CLASS_TEXT);
         search.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence s,int st,int c,int a){}
@@ -240,7 +273,7 @@ public final class MainActivity extends Activity {
         });
         body=column(); add(inner,body,4); root.addView(scroll(inner),new LinearLayout.LayoutParams(-1,0,1));
         nav=column();padding(nav,6,4);nav.setBackgroundColor(SURFACE);add(root,nav,0);
-        selectTab(7);connectStream();
+        selectTab(7);connectStream();refreshAlertBadge();
     }
     private void selectTab(int index) {
         if(mutation){toast("Saving changes. Please retry after confirmation.");return;} generation++; busy=false; tab=index; filter=""; stateFilter="all";pickZone=false;operationsMap=null; lastData=null; lastLocations=new JSONArray(); search.setText(""); search.setVisibility(index==0||index==5||index==7||index==8||index==6?View.GONE:View.VISIBLE);
@@ -281,7 +314,7 @@ public final class MainActivity extends Activity {
         for(int i=0;i<list.length();i++){
             JSONObject j=list.optJSONObject(i);if(j==null)continue;
             if(!filter.isEmpty()&&!j.toString().toLowerCase(Locale.ROOT).contains(filter))continue;
-            if(!"all".equals(stateFilter)){JSONObject d=j.optJSONObject("distress");if("distress".equals(stateFilter)){if(d==null||!d.optBoolean("isDistress"))continue;}else if(!stateFilter.equals(tab==3?j.optString("role"):j.optString("status")))continue;}
+            if(!"all".equals(stateFilter)){JSONObject d=j.optJSONObject("distress");if("distress".equals(stateFilter)){if(d==null||!d.optBoolean("isDistress"))continue;}else if(!stateFilter.equals(tab==3?j.optString("role"):tab==4?j.optString("serviceType"):j.optString("status")))continue;}
             shown++;
             LinearLayout c=card(body);
             if(tab==1){
@@ -339,24 +372,30 @@ public final class MainActivity extends Activity {
     }
     private void breakdown(String title,JSONArray list,String value,int color){line(body,title,19,WHITE,true,18);LinearLayout c=card(body);if(list==null||list.length()==0){line(c,"No records returned",13,MUTED,false,0);return;}int max=1;for(int i=0;i<list.length();i++){JSONObject q=list.optJSONObject(i);if(q!=null)max=Math.max(max,q.optInt(value));}for(int i=0;i<list.length();i++){JSONObject q=list.optJSONObject(i);if(q==null)continue;int n=Math.max(0,q.optInt(value));line(c,q.optString("name","Other")+" · "+n,13,WHITE,true,10);LinearLayout r=row();r.setBackground(rounded(0xff202a40,0,5));if(n>0){View v=new View(this);v.setBackground(rounded(color,0,5));r.addView(v,new LinearLayout.LayoutParams(0,dp(9),n));}if(max>n)r.addView(new View(this),new LinearLayout.LayoutParams(0,dp(9),max-n));add(c,r,5);}}
     private void recordSummary(JSONArray list){
-        int a=0,b=0,d=0;Map<String,Integer> services=new TreeMap<>();
-        for(int i=0;i<list.length();i++){JSONObject q=list.optJSONObject(i);if(q==null)continue;String state=q.optString("status");if("active".equals(state)||"open".equals(state))a++;if("resolved".equals(state))b++;JSONObject distress=q.optJSONObject("distress");if(distress!=null&&distress.optBoolean("isDistress"))d++;if(tab==4){String k=q.optString("serviceType","Unknown");services.put(k,services.getOrDefault(k,0)+1);}if(tab==3&&"admin".equals(q.optString("role")))a++;}
+        int a=0,b=0,d=0,weekly=0;Map<String,Integer> services=new TreeMap<>();
+        for(int i=0;i<list.length();i++){JSONObject q=list.optJSONObject(i);if(q==null)continue;String state=q.optString("status");if("active".equals(state)||"open".equals(state))a++;if("resolved".equals(state))b++;JSONObject distress=q.optJSONObject("distress");if(distress!=null&&distress.optBoolean("isDistress"))d++;if(tab==4){String k=q.optString("serviceType","Unknown");services.put(k,services.getOrDefault(k,0)+1);}if(tab==3){if("admin".equals(q.optString("role")))a++;if(joinedThisWeek(q.optString("createdAt")))weekly++;}}
         if(tab==1){metricGrid(new String[][]{{"Active SOS",""+a},{"Resolved",""+b},{"Total alerts",""+list.length()}});line(body,"Response time not available from the backend.",12,MUTED,false,8);filters(new String[]{"all","active","resolved"});}
         if(tab==2){metricGrid(new String[][]{{"Complaints",""+list.length()},{"Distress",""+d},{"Open",""+a},{"Resolved",""+b}});filters(new String[]{"all","distress","open","in_progress","resolved"});}
-        if(tab==3){metricGrid(new String[][]{{"Registered accounts",""+list.length()},{"Admins",""+a},{"Other accounts",""+(list.length()-a)}});filters(new String[]{"all","user","admin"});}
-        if(tab==4){ArrayList<String[]> m=new ArrayList<>();m.add(new String[]{"Call attempts",""+list.length()});for(Map.Entry<String,Integer> e:services.entrySet())m.add(new String[]{e.getKey(),""+e.getValue()});metricGrid(m.toArray(new String[0][]));}
+        if(tab==3){metricGrid(new String[][]{{"Registered accounts",""+list.length()},{"Admins",""+a},{"Other accounts",""+(list.length()-a)},{"New this week",""+weekly}});filters(new String[]{"all","user","admin"});}
+        if(tab==4){ArrayList<String[]> m=new ArrayList<>();m.add(new String[]{"Call attempts",""+list.length()});for(Map.Entry<String,Integer> e:services.entrySet())m.add(new String[]{e.getKey(),""+e.getValue()});metricGrid(m.toArray(new String[0][]));ArrayList<String> f=new ArrayList<>();f.add("all");f.addAll(services.keySet());filters(f.toArray(new String[0]));}
     }
     private void filters(String[] items){HorizontalScrollView sc=new HorizontalScrollView(this);sc.setHorizontalScrollBarEnabled(false);LinearLayout r=row();for(String f:items){Button b=button(f.replace('_',' '),stateFilter.equals(f),v->{stateFilter=f;renderData();});LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(48));p.rightMargin=dp(5);r.addView(b,p);}sc.addView(r);add(body,sc,10);}
     private void showMap(JSONArray locations,JSONArray alerts,JSONArray zones,boolean select){
         if(!mapEnabled){line(body,"Map tiles are requested from the website's map provider (CARTO); approximate viewed areas leave the app. No names or account IDs are sent.",12,MUTED,false,10);add(body,button("Enable interactive map",true,v->{mapEnabled=true;renderData();}),8);return;}
         if(operationsMap==null)operationsMap=new OperationsMap(this);
         android.view.ViewParent parent=operationsMap.getParent();if(parent instanceof android.view.ViewGroup)((android.view.ViewGroup)parent).removeView(operationsMap);
-        operationsMap.setData(locations,alerts,zones,select?(lat,lng)->zoneDialog(lat,lng):null);
+        operationsMap.setData(locations,alerts,zones,select?(lat,lng)->zoneDialog(lat,lng):null,(record,kind)->mapDetails(record,kind));
         LinearLayout controls=row();for(String x:new String[]{"−","+","Fit"}){Button b=button(x,false,v->{if("Fit".equals(x))operationsMap.fit();else operationsMap.zoom("+".equals(x)?1:-1);});controls.addView(b,new LinearLayout.LayoutParams(0,dp(48),1));}add(body,controls,8);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(310));p.topMargin=dp(8);body.addView(operationsMap,p);
         line(body,"Blue: last shared GPS  ·  Red: active SOS  ·  Green: configured zone",12,MUTED,false,6);
         line(body,"Map: © OpenStreetMap contributors © CARTO. Pan and use + / − to zoom.",11,MUTED,false,5);
-        if(select)line(body,"Tap the map to select a zone center.",13,CYAN,true,8);
+        if(select)line(body,"Tap the map to select a zone center.",13,CYAN,true,8);else line(body,"Tap a marker or zone for details and navigation.",13,CYAN,true,8);
+    }
+    private void mapDetails(JSONObject record,String kind){
+        LinearLayout content=column();padding(content,16,12);
+        line(content,"sos".equals(kind)?record.optString("message","SOS request"):"zone".equals(kind)?record.optString("name","Zone"):"Last shared GPS position",17,WHITE,true,0);
+        details(content,"Citizen",record.optString("uid"));details(content,"Type",record.optString("type"));details(content,"Time",record.optString("timestamp",record.optString("updatedAt")));details(content,"Radius (m)",record.optString("radius"));details(content,"Accuracy (m)",record.optString("accuracy"));mapButton(content,record);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Map record").setView(scroll(content)).setPositiveButton("Close",null).create();dialog.show();
     }
     private void mapPage(JSONArray locations){int active=0;for(int i=0;i<recentIncidents.length();i++){JSONObject a=recentIncidents.optJSONObject(i);if(a!=null&&"active".equals(a.optString("status")))active++;}
         metricGrid(new String[][]{{"Shared positions",""+locations.length()},{"Active SOS",""+active},{"Configured zones",""+mapZones.length()}});
@@ -382,10 +421,12 @@ public final class MainActivity extends Activity {
         EditText msg=field(form,"MESSAGE","Write an announcement",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);msg.setMinLines(3);
         EditText area=field(form,"AREA","All Areas",InputType.TYPE_CLASS_TEXT);
         line(form,"PRIORITY",11,MUTED,true,14);Spinner severity=new Spinner(this);
-        ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"info","warning","critical"});severity.setAdapter(a);add(form,severity,8);
+        ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"info","warning","critical"});severity.setAdapter(a);severity.setSelection(draftSeverity);add(form,severity,8);
+        title.setText(draftTitle);msg.setText(draftMessage);area.setText(draftArea);watchDraft(title,v->draftTitle=v);watchDraft(msg,v->draftMessage=v);watchDraft(area,v->draftArea=v);severity.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> parent,View view,int position,long id){draftSeverity=position;}public void onNothingSelected(android.widget.AdapterView<?> parent){}});
+        line(form,"Announcements are visible to all citizens. Area is descriptive only.",12,MUTED,false,8);
         add(form,button("Publish announcement",true,v->{String t=title.getText().toString().trim(),m=msg.getText().toString().trim();if(t.isEmpty()||m.isEmpty()){toast("Enter a title and message.");return;}try{JSONObject j=new JSONObject().put("title",t).put("message",m).put("area",area.getText().toString().trim().isEmpty()?"All Areas":area.getText().toString().trim()).put("severity",severity.getSelectedItem().toString());confirm("Publish announcement?","Visible to all SafeLink citizens; the area is descriptive, not a delivery filter. No official government or emergency services are contacted.",()->mutate("/api/broadcast","POST",j));}catch(JSONException e){toast("Unable to prepare announcement.");}}),14);
-        line(body,"Recent announcements",19,WHITE,true,18);
-        for(int i=0;i<list.length();i++){JSONObject j=list.optJSONObject(i);if(j==null)continue;LinearLayout c=card(body);line(c,j.optString("severity","info").toUpperCase(Locale.ROOT),12,AMBER,true,0);line(c,j.optString("title"),18,WHITE,true,6);line(c,j.optString("message"),14,MUTED,false,8);details(c,"Area",j.optString("area"));details(c,"Time",j.optString("timestamp"));}
+        line(body,"Recent announcements ("+list.length()+")",19,WHITE,true,18);
+        for(int i=0;i<list.length();i++){JSONObject j=list.optJSONObject(i);if(j==null)continue;LinearLayout c=card(body);line(c,j.optString("severity","info").toUpperCase(Locale.ROOT),12,"critical".equals(j.optString("severity"))?RED:"warning".equals(j.optString("severity"))?AMBER:CYAN,true,0);line(c,j.optString("title"),18,WHITE,true,6);line(c,j.optString("message"),14,MUTED,false,8);details(c,"Area",j.optString("area"));details(c,"Time",j.optString("timestamp"));}
         if(list.length()==0)line(body,"No announcements yet.",14,MUTED,false,12);disclaimer();
     }
     private void details(LinearLayout c,String label,String value){if(value!=null&&!value.isEmpty()&&!"null".equals(value))line(c,label+": "+value,12,MUTED,false,8);}
@@ -396,24 +437,24 @@ public final class MainActivity extends Activity {
     private void mutate(String path,String method,JSONObject payload){
         if(busy){toast("Another request is running. Try again.");return;}
         busy=true;mutation=true;final int gen=generation;final String auth=token;status.setText("Saving to shared backend…");
-        worker.execute(()->{try{request(path,method,payload,auth);main(()->{if(gen!=generation)return;busy=false;mutation=false;toast("Saved successfully.");reload(true);});}catch(Exception e){main(()->{if(gen!=generation)return;busy=false;mutation=false;status.setText(message(e));if(e instanceof ApiFailure&&(((ApiFailure)e).code==401||((ApiFailure)e).code==403)){showLogin(0);toast("Administrator access is required.");}else toast(message(e));});}});
+        worker.execute(()->{try{request(path,method,payload,auth);main(()->{if(gen!=generation)return;busy=false;mutation=false;if("/api/broadcast".equals(path)&&"POST".equals(method))clearDraft();toast("Saved successfully.");reload(true);refreshAlertBadge();});}catch(Exception e){main(()->{if(gen!=generation)return;busy=false;mutation=false;status.setText(message(e));if(e instanceof ApiFailure&&(((ApiFailure)e).code==401||((ApiFailure)e).code==403)){showLogin(0);toast("Administrator access is required.");}else toast(message(e));});}});
     }
     private void main(Runnable r){handler.post(()->{if(!destroyed&&!isFinishing())r.run();});}
     private static final class ApiFailure extends IOException { final int code; ApiFailure(int c,String m){super(m);code=c;} }
     private static String message(Exception e){if(e instanceof ApiFailure)return e.getMessage();if(e instanceof java.net.SocketTimeoutException)return "Server took too long to respond. Retry when it wakes up.";return "Cannot connect to SafeLink. Check internet and retry.";}
+    private static final OkHttpClient REST=new OkHttpClient.Builder().connectTimeout(30,TimeUnit.SECONDS).readTimeout(90,TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false).build();
     private static Object request(String path,String method,JSONObject payload,String bearer)throws Exception{
-        HttpsURLConnection c=(HttpsURLConnection)new URL(API+path).openConnection();
-        try{
-            c.setConnectTimeout(30000);c.setReadTimeout(90000);c.setInstanceFollowRedirects(false);c.setRequestMethod(method);c.setRequestProperty("Accept","application/json");
-            if(!bearer.isEmpty())c.setRequestProperty("Authorization","Bearer "+bearer);
-            if(payload!=null){c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json; charset=utf-8");try(OutputStream o=c.getOutputStream()){o.write(payload.toString().getBytes(StandardCharsets.UTF_8));}}
-            int code=c.getResponseCode();boolean ok=code>=200&&code<300;
-            InputStream stream=ok?c.getInputStream():c.getErrorStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream();
-            if(stream!=null){try(InputStream in=stream){byte[] buffer=new byte[8192];int n;while((n=in.read(buffer))!=-1){if(bytes.size()+n>5000000)throw new IOException("Response too large");bytes.write(buffer,0,n);}}}
+        okhttp3.Request.Builder builder=new okhttp3.Request.Builder().url(API+path).header("Accept","application/json");
+        if(!bearer.isEmpty())builder.header("Authorization","Bearer "+bearer);
+        okhttp3.RequestBody requestBody=payload==null?null:okhttp3.RequestBody.create(payload.toString(),okhttp3.MediaType.get("application/json; charset=utf-8"));
+        builder.method(method,requestBody);
+        try(okhttp3.Response response=REST.newCall(builder.build()).execute()){
+            int code=response.code();boolean ok=response.isSuccessful();ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+            okhttp3.ResponseBody responseBody=response.body();if(responseBody!=null){try(InputStream in=responseBody.byteStream()){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(bytes.size()+n>5000000)throw new IOException("Response too large");bytes.write(buf,0,n);}}}
             Object result;try{result=new JSONTokener(new String(bytes.toByteArray(),StandardCharsets.UTF_8)).nextValue();}catch(JSONException e){throw new ApiFailure(code,"SafeLink returned an invalid response ("+code+"). Please retry.");}
-            if(!ok){String m=result instanceof JSONObject?((JSONObject)result).optString("error","Request failed ("+code+")"):"Request failed ("+code+")";throw new ApiFailure(code,m);}
+            if(!ok){String msg=result instanceof JSONObject?((JSONObject)result).optString("error","Request failed ("+code+")"):"Request failed ("+code+")";throw new ApiFailure(code,msg);}
             if(!(result instanceof JSONObject)&&!(result instanceof JSONArray))throw new ApiFailure(502,"Unexpected SafeLink response.");
             return result;
-        }finally{c.disconnect();}
+        }
     }
 }
